@@ -1,0 +1,58 @@
+import { createRouter, createWebHistory } from 'vue-router'
+
+
+const homeRoutes = [
+  {
+    path: '/friendsMap',
+    name: 'friendsMap',
+    pathName: '好友地图',
+    component: () => import('@/views/friendsMap/index.vue'),
+  },
+  {
+    path: "/imgStore",
+    name: "imgStore",
+    pathName: '好友相册',
+    component: () => import('@/views/imgStore/index.vue'),
+  },
+  {
+    path: "/unlockMap",
+    name: "unlockMap",
+    pathName: '解锁地图',
+    component: () => import('@/views/unlockMap/index.vue'),
+  },
+]
+
+const routes = [
+  {
+    path: '/',
+    redirect: '/home',
+  },
+  {
+    path: '/home',
+    name: 'home',
+    component: () => import('@/views/home/index.vue'),
+    redirect: '/friendsMap',
+    children: homeRoutes,
+  },
+  {
+    path: '/login',
+    name: 'login',
+    component: () => import('@/views/login/index.vue'),
+  },
+  {
+    path: '/register',
+    name: 'register',
+    component: () => import('@/views/register/index.vue'),
+  },
+]
+
+
+
+const router = createRouter({
+  history: createWebHistory(import.meta.env.BASE_URL),
+  routes: routes,
+})
+
+export default router
+
+export { homeRoutes }
