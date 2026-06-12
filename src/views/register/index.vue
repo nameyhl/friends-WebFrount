@@ -5,26 +5,30 @@ import userApi from '@/api/userApi'
 const formRef = ref(null)
 const form = ref({
   username: '',
-  password: ''
+  password: '',
 })
 const rules = ref({
   username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
   password: [{ required: true, message: '请输入密码', trigger: 'blur' }],
-  confirmPassword: [{
-    validator: (rule, value, callback) => {
-      if (value !== form.value.password) {
-        callback(new Error('两次密码不一致'))
-      } else {
-        callback()
-      }
-    }, trigger: 'blur'
-  }]
+  confirmPassword: [
+    {
+      validator: (rule, value, callback) => {
+        if (value !== form.value.password) {
+          callback(new Error('两次密码不一致'))
+        } else {
+          callback()
+        }
+      },
+      trigger: 'blur',
+    },
+  ],
 })
 
 const submitForm = () => {
   formRef.value.validate((valid) => {
     if (valid) {
-      userApi.register(form.value).then(res => {
+      delete form.value.confirmPassword
+      userApi.register(form.value).then((res) => {
         console.log(res)
       })
     } else {
@@ -34,7 +38,7 @@ const submitForm = () => {
 }
 </script>
 <template>
-  <div class="loginBody fd-container">
+  <div class="loginBody fs-container">
     <div class="loginBox">
       <div class="loginFormTitle">
         <h1>欢迎加入我的老友记</h1>
@@ -51,7 +55,7 @@ const submitForm = () => {
             <el-input v-model="form.confirmPassword" type="password" placeholder="请确认密码" />
           </el-form-item>
           <div class="flex-1">
-            <el-button type="primary" @click="submitForm" style="width: 50%;">注册</el-button>
+            <el-button type="primary" @click="submitForm" style="width: 50%">注册</el-button>
           </div>
         </el-form>
       </div>

@@ -23,15 +23,31 @@ body {
 .flex-1 {
   flex: 1;
 }
-.fd-container {
+.fs-container {
   height: 100%;
   width: 100%;
 }
 
-.fd-container-main {
+.fs-container-main {
   box-sizing: border-box;
   height: 100%;
   width: 100%;
   background-color: #fff;
   padding: 10px;
+}
+
+.fs-search-btn {
+  border: none;
+  background-color: #409eff;
+  color: #fff;
+  border-radius: 0px;
+  cursor: pointer;
+}
+
+.fs-add-btn {
+  border: none;
+  background-color: #409eff;
+  color: #fff;
+  border-radius: 0px;
+  cursor: pointer;
 }

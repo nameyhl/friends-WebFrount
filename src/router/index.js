@@ -1,6 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
-
 const homeRoutes = [
   {
     path: '/friendsMap',
@@ -9,16 +8,10 @@ const homeRoutes = [
     component: () => import('@/views/friendsMap/index.vue'),
   },
   {
-    path: "/imgStore",
-    name: "imgStore",
+    path: '/imgStore',
+    name: 'imgStore',
     pathName: '好友相册',
     component: () => import('@/views/imgStore/index.vue'),
-  },
-  {
-    path: "/unlockMap",
-    name: "unlockMap",
-    pathName: '解锁地图',
-    component: () => import('@/views/unlockMap/index.vue'),
   },
 ]
 
@@ -32,7 +25,15 @@ const routes = [
     name: 'home',
     component: () => import('@/views/home/index.vue'),
     redirect: '/friendsMap',
-    children: homeRoutes,
+    children: [
+      {
+        path: '/circle',
+        name: 'circle',
+        pathName: '老友圈',
+        component: () => import('@/views/circle/index.vue'),
+      },
+      ...homeRoutes,
+    ],
   },
   {
     path: '/login',
@@ -45,8 +46,6 @@ const routes = [
     component: () => import('@/views/register/index.vue'),
   },
 ]
-
-
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),

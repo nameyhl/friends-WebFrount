@@ -1,21 +1,32 @@
 <script setup>
 import { ref } from 'vue'
+import { useRouter } from 'vue-router'
+import stores from '@/stores'
+
+const { userStore } = stores
+
+const router = useRouter()
 
 const formRef = ref(null)
 const form = ref({
   username: '',
-  password: ''
+  password: '',
 })
 const rules = ref({
   username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
   password: [{ required: true, message: '请输入密码', trigger: 'blur' }],
-  code: [{ required: true, message: '请输入验证码', trigger: 'blur' }]
+  code: [{ required: true, message: '请输入验证码', trigger: 'blur' }],
 })
 
+import userApi from '@/api/userApi'
 const submitForm = () => {
   formRef.value.validate((valid) => {
     if (valid) {
-      console.log('登录成功')
+      userApi.login(form.value).then((res) => {
+        console.log(res)
+        userStore.login(res.data)
+        router.push('/')
+      })
     } else {
       console.log('登录失败')
     }
@@ -23,7 +34,7 @@ const submitForm = () => {
 }
 </script>
 <template>
-  <div class="loginBody fd-container">
+  <div class="loginBody fs-container">
     <div class="loginBox">
       <div class="loginFormTitle">
         <h1>好久不见</h1>
@@ -42,14 +53,12 @@ const submitForm = () => {
                 <el-input v-model="form.code" placeholder="请输入验证码" />
               </el-col>
               <el-col :span="10">
-                <el-button type="primary" @click="getVerifyCode">
-                  获取验证码
-                </el-button>
+                <el-button type="primary" @click="getVerifyCode"> 获取验证码 </el-button>
               </el-col>
             </el-row>
           </el-form-item>
           <div class="flex-1">
-            <el-button type="primary" @click="submitForm" style="width: 50%;">登录</el-button>
+            <el-button type="primary" @click="submitForm" style="width: 50%">登录</el-button>
           </div>
         </el-form>
       </div>

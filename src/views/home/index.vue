@@ -1,38 +1,35 @@
 <script setup>
-import { RouterView, useRoute } from 'vue-router';
-import SiderMenu from '@/components/siderMenu/index.vue';
+import { RouterView, useRoute } from 'vue-router'
+import SiderMenu from '@/components/siderMenu/index.vue'
 import { ref, watch } from 'vue'
 
 const route = useRoute()
 const routeName = ref(route.name)
 
 // 监听当前路由变化
-watch(() => route.name, (newVal) => {
-  routeName.value = newVal
-})
-
-
-
+watch(
+  () => route.name,
+  (newVal) => {
+    routeName.value = newVal
+  },
+)
 </script>
 <template>
-  <el-container class="fd-container flex-column">
+  <el-container class="fs-container flex-column">
     <el-header class="fd-header">
       <el-row>
         <el-col class="header-left" :span="8">
           <h1>老友记</h1>
         </el-col>
-        <el-col class="header-center" :span="8">
-        </el-col>
-        <el-col class="header-right" :span="8">
-          用户名
-        </el-col>
+        <el-col class="header-center" :span="8"> </el-col>
+        <el-col class="header-right" :span="8"> 用户名 </el-col>
       </el-row>
     </el-header>
     <el-container class="fd-body-container">
       <el-sider v-if="routeName !== 'friendsMap'" class="fd-sider">
         <SiderMenu />
       </el-sider>
-      <el-main class="fd-main ">
+      <el-main class="fd-main">
         <RouterView />
       </el-main>
     </el-container>

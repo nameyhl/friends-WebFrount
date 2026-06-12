@@ -1,6 +1,18 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import axios from 'axios'
+import circleMapApi from '@/api/circleMap'
+import stores from '@/stores/index.js'
+import { ElMessage } from 'element-plus'
+
+const { userStore } = stores
+
+const getCircleMap = async () => {
+  const res = await circleMapApi.getCircleMap()
+  console.log(res)
+}
+
+getCircleMap()
 
 const mapContainer = ref(null)
 let mapInstance = null
@@ -130,19 +142,36 @@ const unlockMap = () => {
     let lnglat = [e.lnglat.lng, e.lnglat.lat]
 
     // 获取点击位置的省份信息
-    await axios.get('/map/geocode/regeo', {
-      params: {
-        location: lnglat.join(','),
-        key: '1d22e7c706e1d3add607182da25530a1',
-        extensions: 'base',
-      }
-    }).then((res) => {
-      let cityInfo = res.data.regeocode.addressComponent
-      let province = cityInfo.province || ""
-      let city = cityInfo.city.length > 0 ? cityInfo.city : ""
-      console.log(province, city);
-      mapInstance.add(marker)
-    })
+    await axios
+      .get('/map/geocode/regeo', {
+        params: {
+          location: lnglat.join(','),
+          key: '1d22e7c706e1d3add607182da25530a1',
+          extensions: 'base',
+        },
+      })
+      .then((res) => {
+        let cityInfo = res.data.regeocode.addressComponent
+        let province = cityInfo.province || ''
+        let city = cityInfo.city.length > 0 ? cityInfo.city : ''
+        let address = province + city
+        let params = {
+          latitude: e.lnglat.lat,
+          longitude: e.lnglat.lng,
+          address: address,
+          creator: userStore.user?.id,
+        }
+        circleMapApi
+          .createCircleMap(params)
+          .then((res) => {
+            console.log(res)
+            mapInstance.add(marker)
+          })
+          .catch((err) => {
+            ElMessage.error(err.message)
+            console.log(err)
+          })
+      })
   }
 
   mapInstance.on('click', clickHandler)
@@ -158,27 +187,20 @@ const overUnlock = () => {
 }
 
 // 搜索定位功能
-
 </script>
 <template>
-  <div class="fd-container">
+  <div class="fs-container">
     <div class="fd-map" ref="mapContainer">
       <div class="topBtnBox">
-        <div class="topBtn" v-if="!isUnlock" @click="toImgStore">
-          相册
-        </div>
-        <div class="topBtn" v-if="!isUnlock" @click="unlockMap">
-          解锁地图
-        </div>
-        <div class="topBtn" v-if="isUnlock" @click="overUnlock">
-          解锁完成
-        </div>
+        <div class="topBtn" v-if="!isUnlock" @click="toImgStore">相册</div>
+        <div class="topBtn" v-if="!isUnlock" @click="unlockMap">解锁地图</div>
+        <div class="topBtn" v-if="isUnlock" @click="overUnlock">解锁完成</div>
       </div>
     </div>
   </div>
 </template>
 <style scoped lang="scss">
-.fd-container {
+.fs-container {
   width: 100%;
   height: 100%;
   position: relative;
