@@ -1,6 +1,6 @@
 <script setup>
 import { ElMessage } from 'element-plus'
-import { ref } from 'vue'
+import { ref, toRefs } from 'vue'
 import circleApi from '@/api/circle'
 import stores from '@/stores'
 const { userStore } = stores
@@ -9,6 +9,15 @@ const form = ref({
   name: '',
   description: '',
 })
+
+const props = defineProps({
+  getAllCircle: {
+    type: Function,
+    default: () => {},
+  },
+})
+
+const { getAllCircle } = toRefs(props)
 
 const addRules = ref({
   name: [{ required: true, message: '请输入圈名', trigger: 'blur' }],
@@ -30,6 +39,9 @@ const submitForm = () => {
       }
       circleApi.createCircle(data).then((res) => {
         console.log(res)
+        getAllCircle.value()
+        formRef.value.resetFields()
+        dialogVisible.value = false
       })
     } else {
       ElMessage.error('圈名不能为空')
@@ -42,10 +54,15 @@ const submitForm = () => {
 defineExpose({
   openAddDialog,
 })
+
+const closeAddDialog = () => {
+  dialogVisible.value = false
+  formRef.value.resetFields()
+}
 </script>
 
 <template>
-  <el-dialog title="创建圈子" v-model="dialogVisible" width="30%">
+  <el-dialog title="创建圈子" :before-close="closeAddDialog" v-model="dialogVisible" width="30%">
     <el-form :model="form" :rules="addRules" ref="formRef" label-width="100px">
       <el-form-item label="圈名" prop="name">
         <el-input v-model="form.name" placeholder="请输入圈名" />
@@ -61,7 +78,7 @@ defineExpose({
       </el-form-item>
     </el-form>
     <template #footer>
-      <el-button @click="dialogVisible = false">取消</el-button>
+      <el-button @click="closeAddDialog">取消</el-button>
       <el-button type="primary" @click="submitForm">创建</el-button>
     </template>
   </el-dialog>

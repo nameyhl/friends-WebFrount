@@ -1,6 +1,7 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import piniaPluginPersistedstate from 'pinia-plugin-persistedstate'
+import dayjs from './plugin/dayjs.js'
 
 import ElementPlus from 'element-plus'
 import 'element-plus/dist/index.css'
@@ -10,6 +11,16 @@ import App from './App.vue'
 import router from './router'
 
 const app = createApp(App)
+
+app.config.globalProperties.$dayjs = dayjs
+
+// 全局指令
+app.directive('format-time', {
+  mounted(el, binding) {
+    const time = dayjs(binding.value).format('YYYY-MM-DD HH:mm:ss')
+    el.textContent = time
+  },
+})
 
 app.use(ElementPlus)
 app.use(createPinia().use(piniaPluginPersistedstate))
