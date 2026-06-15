@@ -34,7 +34,6 @@ service.interceptors.response.use(
     if (errorData.code === 401) {
       userStore.logout()
     }
-
     return Promise.reject(errorData)
   },
 )

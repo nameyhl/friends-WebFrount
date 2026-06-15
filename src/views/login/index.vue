@@ -17,7 +17,7 @@ const rules = ref({
   password: [{ required: true, message: '请输入密码', trigger: 'blur' }],
   code: [{ required: true, message: '请输入验证码', trigger: 'blur' }],
 })
-
+import { ElMessage } from 'element-plus'
 import userApi from '@/api/userApi'
 const submitForm = () => {
   formRef.value.validate((valid) => {
@@ -26,6 +26,8 @@ const submitForm = () => {
         console.log(res)
         userStore.login(res.data)
         router.push('/')
+      }).catch((err) => {
+        ElMessage.error(err.message)
       })
     } else {
       console.log('登录失败')

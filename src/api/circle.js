@@ -2,6 +2,7 @@ import request from '@/api/index.js'
 const CLASS_NAME = '/circle'
 
 class CircleApi {
+  // 创建圈子
   createCircle(data) {
     return request({
       url: `${CLASS_NAME}/create`,
@@ -10,6 +11,7 @@ class CircleApi {
     })
   }
 
+  // 获取所有圈子
   getAllCircle(data) {
     return request({
       url: `${CLASS_NAME}/all`,
@@ -17,6 +19,15 @@ class CircleApi {
       params: data,
     })
   }
+  // 删除圈子
+  deleteCircle(id) {
+    return request({
+      url: `${CLASS_NAME}/delete/${id}`,
+      method: 'delete',
+    })
+  }
+
+  
 }
 
 export default new CircleApi()

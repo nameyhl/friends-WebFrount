@@ -84,7 +84,7 @@ const circleColumns = ref([
               type: 'danger',
               size: 'small',
               onClick: () => {
-                console.log(row)
+                sureDeleteCircle(row)
               },
             },
             '删除',
@@ -106,6 +106,29 @@ const circleColumns = ref([
   },
 ])
 
+import { ElMessage, ElMessageBox } from 'element-plus'
+
+const deleteCircle = (id) => {
+  circleApi.deleteCircle(id).then((res) => {
+    ElMessage.success('删除成功')
+    getAllCircle('')
+  })
+}
+
+const sureDeleteCircle = (row) => {
+  ElMessageBox.confirm(
+    `确认删除圈子${row.name}？`,
+    '警告',
+    { 
+      confirmButtonText: '确认',
+      cancelButtonText: '取消',
+      type: 'warning',
+    }
+  )
+    .then(() => {
+      deleteCircle(row.id)
+    })
+}
 getAllCircle('')
 </script>
 <template>
