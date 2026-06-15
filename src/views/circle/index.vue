@@ -6,6 +6,7 @@ import circleApi from '@/api/circle.js'
 import FsTable from '@/components/fsTable/index.vue'
 import { formatDate } from '@/utils/dayjs.js'
 import { ElButton } from 'element-plus'
+import bindForm from './components/bindForm.vue'
 
 const form = ref({
   name: '',
@@ -22,8 +23,10 @@ const openAddCircle = () => {
 }
 
 const circleList = ref([])
+const tableLoading = ref(false)
 // 获取所有圈子
 const getAllCircle = (searchValue) => {
+  tableLoading.value = true
   circleApi
     .getAllCircle({
       name: searchValue,
@@ -31,6 +34,7 @@ const getAllCircle = (searchValue) => {
     .then((res) => {
       console.log(res)
       circleList.value = res.data
+      tableLoading.value = false
     })
 }
 
@@ -44,7 +48,7 @@ const circleColumns = ref([
     label: '描述',
   },
   {
-    prop: 'createUser',
+    prop: 'nickname',
     label: '创建人名称',
   },
   {
@@ -53,6 +57,10 @@ const circleColumns = ref([
     render: (row) => {
       return formatDate(row.createdAt)
     },
+  },
+  {
+    prop: 'userNumber',
+    label: '用户数',
   },
   {
     prop: 'id',
@@ -70,17 +78,6 @@ const circleColumns = ref([
           h(
             ElButton,
             {
-              type: 'primary',
-              size: 'small',
-              onClick: () => {
-                console.log(row)
-              },
-            },
-            '编辑',
-          ),
-          h(
-            ElButton,
-            {
               type: 'danger',
               size: 'small',
               onClick: () => {
@@ -95,7 +92,7 @@ const circleColumns = ref([
               type: 'info',
               size: 'small',
               onClick: () => {
-                console.log(row)
+                openBindUserDialog(row)
               },
             },
             '加入用户',
@@ -109,27 +106,29 @@ const circleColumns = ref([
 import { ElMessage, ElMessageBox } from 'element-plus'
 
 const deleteCircle = (id) => {
-  circleApi.deleteCircle(id).then((res) => {
+  circleApi.deleteCircle(id).then(() => {
     ElMessage.success('删除成功')
     getAllCircle('')
   })
 }
 
 const sureDeleteCircle = (row) => {
-  ElMessageBox.confirm(
-    `确认删除圈子${row.name}？`,
-    '警告',
-    { 
-      confirmButtonText: '确认',
-      cancelButtonText: '取消',
-      type: 'warning',
-    }
-  )
-    .then(() => {
-      deleteCircle(row.id)
-    })
+  ElMessageBox.confirm(`确认删除圈子${row.name}？`, '警告', {
+    confirmButtonText: '确认',
+    cancelButtonText: '取消',
+    type: 'warning',
+  }).then(() => {
+    deleteCircle(row.id)
+  })
 }
 getAllCircle('')
+
+// 获取所有用户
+const bindFormRef = ref(null)
+// 打开加入用户弹窗
+const openBindUserDialog = (row) => {
+  bindFormRef.value.openBindUserDialog(row)
+}
 </script>
 <template>
   <div class="fs-circle flex-column fs-container-main">
@@ -150,10 +149,21 @@ getAllCircle('')
         </el-form-item>
       </el-form>
     </div>
-    <div class="flex-1">
-      <FsTable :data="circleList" :columns="circleColumns"></FsTable>
+
+    <div class="flex-1 circleTable">
+      <FsTable
+        :loading="tableLoading"
+        :data="circleList"
+        :columns="circleColumns"
+        :pagination="{
+          page: 1,
+          size: 10,
+          total: 100,
+        }"
+      ></FsTable>
     </div>
-    <addForm ref="addFormRef" @submitForm="submitForm" :getAllCircle="getAllCircle"></addForm>
+    <addForm ref="addFormRef" :getAllCircle="getAllCircle"></addForm>
+    <bindForm ref="bindFormRef" :getAllCircle="getAllCircle"></bindForm>
   </div>
 </template>
 
@@ -162,8 +172,12 @@ getAllCircle('')
   height: 100%;
   background-color: #fff;
   padding: 10px;
+  overflow: hidden;
 }
 .circleHeader {
   height: 50px;
+}
+.circleTable {
+  overflow: hidden;
 }
 </style>

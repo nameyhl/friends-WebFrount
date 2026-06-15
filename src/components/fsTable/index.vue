@@ -1,5 +1,5 @@
 <script setup>
-import { computed, toRefs } from 'vue'
+import { computed, ref, toRefs } from 'vue'
 
 const props = defineProps({
   data: {
@@ -11,12 +11,26 @@ const props = defineProps({
     default: () => [],
   },
   pagination: {
+    type: Object,
+    default: () => null,
+  },
+  loading: {
     type: Boolean,
     default: false,
   },
 })
 
-const { data, columns, pagination } = toRefs(props)
+const { data, columns, pagination, loading } = toRefs(props)
+
+const tableHeight = computed(() => {
+  if (pagination.value) {
+    return `calc(100% - 50px)`
+  }
+  return '100%'
+})
+
+let page = ref(Number(pagination.value.page))
+let size = ref(Number(pagination.value.size))
 
 // 过滤掉序号列，其他列正常处理
 const otherColumns = computed(() => {
@@ -25,12 +39,19 @@ const otherColumns = computed(() => {
     align: item.align || 'center',
   }))
 })
+
+const handleSizeChange = (val) => {
+  console.log(val)
+}
+
+const handleCurrentChange = (val) => {
+  console.log(val)
+}
 </script>
 <template>
-  <el-table class="fs-table" :data="data">
+  <el-table v-loading="loading" :height="tableHeight" class="fs-table" :data="data">
     <!-- 序号列单独处理，不进入循环 -->
     <el-table-column type="index" label="序号" align="center" width="80" />
-
     <!-- 其他列循环 -->
     <el-table-column
       v-for="item in otherColumns"
@@ -59,17 +80,31 @@ const otherColumns = computed(() => {
       </div>
     </template>
   </el-table>
+  <el-pagination
+    size="small"
+    background
+    layout="total, sizes, prev, pager, next"
+    :page-sizes="[20, 30, 50, 80]"
+    v-model:page-size="size"
+    v-model:current-page="page"
+    :total="pagination.total"
+    class="mt-4"
+  />
 </template>
 
 <style scoped lang="scss">
 .fs-table {
-  height: 100%;
+  height: calc(100%);
+  overflow: auto;
 }
 .custom-empty {
   height: 100%;
   display: flex;
   justify-content: center;
   align-items: center;
+}
+.el-pagination {
+  margin-top: 10px;
 }
 :deep(.el-scrollbar__view) {
   height: 100%;
