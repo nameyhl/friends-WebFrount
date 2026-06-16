@@ -5,29 +5,19 @@ import circleMapApi from '@/api/circleMap'
 import stores from '@/stores/index.js'
 import { ElMessage } from 'element-plus'
 
-const { userStore } = stores
+const userStore = stores.useUserStore()
+const circleStore = stores.useCircleStore()
 
 const getCircleMap = async () => {
-  const res = await circleMapApi.getCircleMap()
-  console.log(res)
-}
+  const res = await circleMapApi.getCircleMap(circleStore.checkedCircle.circleId)
 
-getCircleMap()
+  return res
+}
 
 const mapContainer = ref(null)
 let mapInstance = null
-
-// 示例好友数据 - 各省份省会坐标
-const friendsData = [
-  { name: '北京好友', province: '北京市', position: [116.407394, 39.904211], count: 3 },
-  { name: '上海好友', province: '上海市', position: [121.473701, 31.230416], count: 5 },
-  { name: '广州好友', province: '广东省', position: [113.264385, 23.129163], count: 2 },
-  { name: '深圳好友', province: '广东省', position: [114.057868, 22.543099], count: 4 },
-  { name: '杭州好友', province: '浙江省', position: [120.155067, 30.274084], count: 6 },
-  { name: '成都好友', province: '四川省', position: [104.065735, 30.572261], count: 2 },
-  { name: '武汉好友', province: '湖北省', position: [114.305393, 30.593354], count: 1 },
-  { name: '西安好友', province: '陕西省', position: [108.940175, 34.341568], count: 3 },
-]
+let markerMap = new Map()
+let lightMarkerMap = new Map()
 
 // 加载高德地图 JS API
 const loadAmap = () => {
@@ -52,8 +42,13 @@ const initMap = async () => {
 
     mapInstance = new window.AMap.Map(mapContainer.value, {
       zoom: 5,
-      center: [105.397428, 38.04623], // 中国中心
+      center: [105.397428, 38.04623],
       viewMode: '3D',
+    })
+
+    // ✅ 添加地图点击事件 - 点击空白处关闭所有信息窗体
+    mapInstance.on('click', function () {
+      mapInstance.clearInfoWindow()
     })
 
     // 添加标记
@@ -65,42 +60,35 @@ const initMap = async () => {
 
 // 添加省份标记
 const addMarkers = () => {
-  // 按省份聚合数据
-  const provinceMap = new Map()
+  getCircleMap().then((res) => {
+    let circleMap = res.data
 
-  friendsData.forEach((friend) => {
-    if (provinceMap.has(friend.province)) {
-      provinceMap.get(friend.province).count += friend.count
-    } else {
-      provinceMap.set(friend.province, {
-        name: friend.province,
-        position: friend.position,
-        count: friend.count,
-      })
-    }
-  })
-
-  provinceMap.forEach((data) => {
-    const marker = new window.AMap.Marker({
-      position: data.position,
-      title: `${data.name}: ${data.count} 位好友`,
-      content: createMarkerContent(data.count),
+    // 初始化数据避免重复
+    const circleMarkerMap = new Map()
+    circleMap.forEach((item) => {
+      if (markerMap.has(item.id)) {
+        circleMarkerMap.get(item.id).count += item.count
+      } else {
+        circleMarkerMap.set(item.id, { ...item })
+      }
     })
 
-    const infoWindow = new window.AMap.InfoWindow({
-      content: `<div style="padding:10px;">${data.name}<br/>好友数量: ${data.count}</div>`,
-      offset: new window.AMap.Pixel(0, -30),
+    circleMarkerMap.forEach((data) => {
+      const marker = createMarkerContent(data)
+
+      markerMap.set(marker.getExtData().id, marker)
+
+      mapInstance.add(marker)
     })
 
-    marker.on('click', () => {
-      infoWindow.open(mapInstance, data.position)
-    })
-
-    mapInstance.add(marker)
+    // 自动调整地图视野以显示所有 marker
+    mapInstance.setFitView()
   })
 }
 
 import { useRouter } from 'vue-router'
+import darkMarker from '@/assets/imgs/darkMarker.png'
+import lightMarker from '@/assets/imgs/lightMarker.png'
 
 const router = useRouter()
 
@@ -110,21 +98,96 @@ const toImgStore = () => {
 }
 
 // 创建自定义标记内容
-const createMarkerContent = (count) => {
-  return `<div style="
-    background: #1890ff;
-    color: #fff;
-    padding: 4px 8px;
-    border-radius: 4px;
-    font-size: 12px;
-    white-space: nowrap;
-    transform: translate(-50%, -50%);
-    z-index: 9999;
-  ">${count}</div>`
+const createMarkerContent = (data) => {
+  let position = [data.longitude, data.latitude]
+  const marker = new window.AMap.Marker({
+    extData: data,
+    position: position,
+    title: `${data.address}`,
+    content: `<img src="${darkMarker}" alt="marker" class="darkMarker markerImg" />`,
+  })
+  const infoWindow = createInfoWindow(data)
+
+  marker.on('click', (e) => {
+    clickMarker(e.target.getExtData())
+    infoWindow.open(mapInstance, position)
+  })
+
+  infoWindow.on('close', () => {
+    closeInfoWindow()
+  })
+  return marker
+}
+
+const closeInfoWindow = () => {
+  if (lightMarkerMap.size > 0) {
+    lightMarkerMap.forEach((item) => {
+      mapInstance.remove(item)
+      const newMarekr = createMarkerContent(item.getExtData())
+      mapInstance.add(newMarekr)
+      markerMap.set(newMarekr.getExtData().id, newMarekr)
+    })
+
+    lightMarkerMap.clear()
+  }
+}
+
+const createLightMarker = (data) => {
+  let position = [data.longitude, data.latitude]
+  const marker = new window.AMap.Marker({
+    extData: data,
+    position: position,
+    title: `${data.address}`,
+    content: `<img src="${lightMarker}" alt="marker" class="lightMarker markerImg" />`,
+  })
+
+  marker.on('click', () => {
+    console.log(123)
+  })
+  return marker
+}
+
+const createInfoWindow = (data) => {
+  return new window.AMap.InfoWindow({
+    content: `<div style="padding:10px;" class="mapInfoWindow">
+                  <div>${data.address}</div>
+                  <button class="mapDeleteBtn" onclick="deleteCircleMap(${data.id})">删除</button>
+              </div>`,
+    offset: new window.AMap.Pixel(0, -20),
+  })
+}
+
+const clickMarker = (data) => {
+  if (lightMarkerMap.has(data.id)) {
+    return
+  }
+  // 如果存在除了当前存在的marker
+  if (lightMarkerMap.size > 0) {
+    lightMarkerMap.forEach((item) => {
+      mapInstance.remove(item)
+      let marker = createMarkerContent(item.getExtData())
+      mapInstance.add(marker)
+      lightMarkerMap.delete(item.getExtData().id)
+    })
+  }
+  // 修改点击的marker的背景图
+  // 1、找到marker
+  let marker = markerMap.get(data.id)
+  // 2、删除原来的marker
+  mapInstance.remove(marker)
+  // 创建新的marker
+  let newMarker = createLightMarker(data)
+  // 3、添加新的marker
+  mapInstance.add(newMarker)
+  // 4、更新markerMap
+  markerMap.set(data.id, newMarker)
+  // 5、更新lightMarkerMap
+  lightMarkerMap.set(data.id, newMarker)
 }
 
 onMounted(() => {
   initMap()
+  window.deleteCircleMap = deleteCircleMap
 })
 
 const isUnlock = ref(false)
@@ -134,11 +197,6 @@ const unlockMap = () => {
   isUnlock.value = true
   // 点击地图，创建新的标记
   clickHandler = async (e) => {
-    const marker = new window.AMap.Marker({
-      position: e.lnglat,
-      title: '新标记',
-      content: createMarkerContent(0),
-    })
     let lnglat = [e.lnglat.lng, e.lnglat.lat]
 
     // 获取点击位置的省份信息
@@ -156,6 +214,7 @@ const unlockMap = () => {
         let city = cityInfo.city.length > 0 ? cityInfo.city : ''
         let address = province + city
         let params = {
+          circleId: circleStore.checkedCircle?.circleId,
           latitude: e.lnglat.lat,
           longitude: e.lnglat.lng,
           address: address,
@@ -164,8 +223,9 @@ const unlockMap = () => {
         circleMapApi
           .createCircleMap(params)
           .then((res) => {
-            console.log(res)
+            const marker = createMarkerContent(res.data)
             mapInstance.add(marker)
+            markerMap.set(marker.getExtData().id, marker)
           })
           .catch((err) => {
             ElMessage.error(err.message)
@@ -186,6 +246,19 @@ const overUnlock = () => {
   }
 }
 
+// 删除点亮的地点
+const deleteCircleMap = async (id) => {
+  let idString = id.toString()
+  await circleMapApi.deleteCircleMap(id)
+  // 删除mapInstance中的marker
+  mapInstance.remove(markerMap.get(idString))
+  // 删除markerMap中的marker
+  markerMap.delete(idString)
+  // 删除lightMarkerMap中的marker
+  lightMarkerMap.delete(idString)
+  // 关闭 infoWindow
+  mapInstance.clearInfoWindow()
+}
 // 搜索定位功能
 </script>
 <template>

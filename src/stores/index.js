@@ -1,8 +1,7 @@
 import useUserStore from './user'
+import useCircleStore from './circle'
 
-const userStore = useUserStore()
-const stores = {
-  userStore,
+export default {
+  useUserStore,
+  useCircleStore,
 }
-
-export default stores

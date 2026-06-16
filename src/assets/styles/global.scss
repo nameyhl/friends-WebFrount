@@ -52,3 +52,23 @@ body {
   border-radius: 0px;
   cursor: pointer;
 }
+.markerImg {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 30px;
+  height: 30px;
+}
+.mapDeleteBtn {
+  padding: 5px 15px;
+  background-color: red;
+  color: #fff;
+  border: 1px solid red;
+  font-size: 14px;
+  font-weight: bold;
+
+  &:hover {
+    background-color: #ff4d4f;
+  }
+}

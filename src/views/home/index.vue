@@ -2,6 +2,12 @@
 import { RouterView, useRoute } from 'vue-router'
 import SiderMenu from '@/components/siderMenu/index.vue'
 import { ref, watch } from 'vue'
+import stores from '@/stores'
+
+const userStore = stores.useUserStore()
+const circleStore = stores.useCircleStore()
+
+circleStore.getCircleList(userStore.user?.id)
 
 const route = useRoute()
 const routeName = ref(route.name)
@@ -13,6 +19,11 @@ watch(
     routeName.value = newVal
   },
 )
+const circleOpen = ref(false)
+// 点击圈子
+const handleCircleClick = () => {
+  circleOpen.value = true
+}
 </script>
 <template>
   <el-container class="fs-container flex-column">
@@ -21,8 +32,12 @@ watch(
         <el-col class="header-left" :span="8">
           <h1>老友记</h1>
         </el-col>
-        <el-col class="header-center" :span="8"> </el-col>
-        <el-col class="header-right" :span="8"> 用户名 </el-col>
+        <el-col class="header-center" @click="handleCircleClick" :span="8">
+          {{ circleStore.checkedCircle?.circleName || '默认圈子' }}
+        </el-col>
+        <el-col class="header-right" :span="8">
+          {{ userStore.user?.nickname || userStore.user?.username }}
+        </el-col>
       </el-row>
     </el-header>
     <el-container class="fd-body-container">
@@ -34,6 +49,11 @@ watch(
       </el-main>
     </el-container>
   </el-container>
+  <el-dialog title="选择圈子" v-model="circleOpen" width="30%">
+    <div v-for="item in circleStore.circleList" :key="item.id" class="circleListBody">
+      {{ item.circleName }}
+    </div>
+  </el-dialog>
 </template>
 <style scoped lang="scss">
 .fd-header {
@@ -61,7 +81,8 @@ watch(
 }
 
 .header-center {
-  text-align: left;
+  text-align: center;
+  cursor: pointer;
 }
 
 .header-right {

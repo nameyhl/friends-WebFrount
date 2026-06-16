@@ -2,10 +2,9 @@
 import { homeRoutes } from '@/router/index.js'
 import stores from '@/stores/index.js'
 
-const { userStore } = stores
-const isSuperAdmin = userStore.isSuperAdmin
+const userStore = stores.useUserStore()
 
-console.log(isSuperAdmin)
+const isSuperAdmin = userStore.isSuperAdmin
 
 if (isSuperAdmin && homeRoutes.find((item) => item.name === 'circle') === undefined) {
   homeRoutes.push({

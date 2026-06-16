@@ -25,7 +25,7 @@ const openAddCircle = () => {
 const circleList = ref([])
 const tableLoading = ref(false)
 const page = ref(1)
-const size = ref(10)
+const size = ref(20)
 const total = ref(0)
 // 获取所有圈子
 const getAllCircle = (searchValue) => {

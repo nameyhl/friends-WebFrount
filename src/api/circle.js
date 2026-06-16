@@ -27,7 +27,13 @@ class CircleApi {
     })
   }
 
-  
+  //通过userId获取圈子
+  getCircleByUserId(userId) {
+    return request({
+      url: `${CLASS_NAME}/user/${userId}`,
+      method: 'get',
+    })
+  }
 }
 
 export default new CircleApi()

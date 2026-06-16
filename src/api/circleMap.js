@@ -1,9 +1,9 @@
 import request from '@/api'
 const CLASS_NAME = '/circleMap'
 class CircleMapApi {
-  getCircleMap() {
+  getCircleMap(id) {
     return request({
-      url: `${CLASS_NAME}/all`,
+      url: `${CLASS_NAME}/all/${id}`,
       method: 'get',
     })
   }
@@ -12,6 +12,12 @@ class CircleMapApi {
       url: `${CLASS_NAME}/create`,
       method: 'post',
       data,
+    })
+  }
+  deleteCircleMap(id) {
+    return request({
+      url: `${CLASS_NAME}/delete/${id}`,
+      method: 'delete',
     })
   }
 }

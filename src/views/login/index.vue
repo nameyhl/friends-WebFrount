@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import stores from '@/stores'
 
-const { userStore } = stores
+const userStore = stores.useUserStore()
 
 const router = useRouter()
 
@@ -22,13 +22,16 @@ import userApi from '@/api/userApi'
 const submitForm = () => {
   formRef.value.validate((valid) => {
     if (valid) {
-      userApi.login(form.value).then((res) => {
-        console.log(res)
-        userStore.login(res.data)
-        router.push('/')
-      }).catch((err) => {
-        ElMessage.error(err.message)
-      })
+      userApi
+        .login(form.value)
+        .then((res) => {
+          console.log(res)
+          userStore.login(res.data)
+          router.push('/')
+        })
+        .catch((err) => {
+          ElMessage.error(err.message)
+        })
     } else {
       console.log('登录失败')
     }
