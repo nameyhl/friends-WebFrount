@@ -5,6 +5,7 @@ import dayjs from './plugin/dayjs.js'
 
 import ElementPlus from 'element-plus'
 import 'element-plus/dist/index.css'
+import zhCn from 'element-plus/es/locale/lang/zh-cn'
 import './assets/styles/global.scss'
 
 import App from './App.vue'
@@ -22,7 +23,9 @@ app.directive('format-time', {
   },
 })
 
-app.use(ElementPlus)
+app.use(ElementPlus, {
+  locale: zhCn,
+})
 app.use(createPinia().use(piniaPluginPersistedstate))
 app.use(router)
 

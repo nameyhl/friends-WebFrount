@@ -39,14 +39,6 @@ const otherColumns = computed(() => {
     align: item.align || 'center',
   }))
 })
-
-const handleSizeChange = (val) => {
-  console.log(val)
-}
-
-const handleCurrentChange = (val) => {
-  console.log(val)
-}
 </script>
 <template>
   <el-table v-loading="loading" :height="tableHeight" class="fs-table" :data="data">
@@ -84,11 +76,13 @@ const handleCurrentChange = (val) => {
     size="small"
     background
     layout="total, sizes, prev, pager, next"
-    :page-sizes="[20, 30, 50, 80]"
+    :page-sizes="[10, 20, 30, 50]"
     v-model:page-size="size"
     v-model:current-page="page"
     :total="pagination.total"
     class="mt-4"
+    @size-change="pagination.currentSizeChange"
+    @current-change="pagination.currentPageChange"
   />
 </template>
 

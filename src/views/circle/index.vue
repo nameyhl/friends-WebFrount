@@ -24,16 +24,22 @@ const openAddCircle = () => {
 
 const circleList = ref([])
 const tableLoading = ref(false)
+const page = ref(1)
+const size = ref(10)
+const total = ref(0)
 // 获取所有圈子
 const getAllCircle = (searchValue) => {
   tableLoading.value = true
   circleApi
     .getAllCircle({
       name: searchValue,
+      page: page.value,
+      size: size.value,
     })
     .then((res) => {
       console.log(res)
-      circleList.value = res.data
+      circleList.value = res.data.circles
+      total.value = res.data.total
       tableLoading.value = false
     })
 }
@@ -129,6 +135,17 @@ const bindFormRef = ref(null)
 const openBindUserDialog = (row) => {
   bindFormRef.value.openBindUserDialog(row)
 }
+
+const sizeChange = (val) => {
+  size.value = val
+  page.value = 1
+  getAllCircle('')
+}
+
+const pageChange = (val) => {
+  page.value = val
+  getAllCircle('')
+}
 </script>
 <template>
   <div class="fs-circle flex-column fs-container-main">
@@ -156,9 +173,11 @@ const openBindUserDialog = (row) => {
         :data="circleList"
         :columns="circleColumns"
         :pagination="{
-          page: 1,
-          size: 10,
-          total: 100,
+          page: page,
+          size: size,
+          total: total,
+          currentSizeChange: sizeChange,
+          currentPageChange: pageChange,
         }"
       ></FsTable>
     </div>
