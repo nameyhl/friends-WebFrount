@@ -1,8 +1,11 @@
 <script setup>
 import { RouterView, useRoute } from 'vue-router'
+import CircleItem from '@/views/home/components/circleItem.vue'
 import SiderMenu from '@/components/siderMenu/index.vue'
 import { ref, watch } from 'vue'
 import stores from '@/stores'
+import { useRouter } from 'vue-router'
+const router = useRouter()
 
 const userStore = stores.useUserStore()
 const circleStore = stores.useCircleStore()
@@ -23,6 +26,13 @@ const circleOpen = ref(false)
 // 点击圈子
 const handleCircleClick = () => {
   circleOpen.value = true
+}
+// 点击加入圈子
+const handleJoinCircle = (item) => {
+  console.log(item)
+  circleStore.setCheckedCircle(item)
+  router.push('/friendsMap')
+  circleOpen.value = false
 }
 </script>
 <template>
@@ -49,9 +59,14 @@ const handleCircleClick = () => {
       </el-main>
     </el-container>
   </el-container>
-  <el-dialog title="选择圈子" v-model="circleOpen" width="30%">
-    <div v-for="item in circleStore.circleList" :key="item.id" class="circleListBody">
-      {{ item.circleName }}
+  <el-dialog title="选择圈子" v-model="circleOpen" width="30%" z-index="10000">
+    <div class="circleListBody">
+      <CircleItem
+        v-for="item in circleStore.circleList"
+        :key="item.id"
+        :item="item"
+        @joinCircle="handleJoinCircle"
+      />
     </div>
   </el-dialog>
 </template>
@@ -91,5 +106,9 @@ const handleCircleClick = () => {
 
 .header-right {
   text-align: right;
+}
+.circleListBody {
+  display: flex;
+  justify-content: space-between;
 }
 </style>

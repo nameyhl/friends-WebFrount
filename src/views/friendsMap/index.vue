@@ -4,13 +4,13 @@ import axios from 'axios'
 import circleMapApi from '@/api/circleMap'
 import stores from '@/stores/index.js'
 import { ElMessage } from 'element-plus'
+import { watch } from 'vue'
 
 const userStore = stores.useUserStore()
 const circleStore = stores.useCircleStore()
 
 const getCircleMap = async () => {
   const res = await circleMapApi.getCircleMap(circleStore.checkedCircle.circleId)
-
   return res
 }
 
@@ -66,11 +66,7 @@ const addMarkers = () => {
     // 初始化数据避免重复
     const circleMarkerMap = new Map()
     circleMap.forEach((item) => {
-      if (markerMap.has(item.id)) {
-        circleMarkerMap.get(item.id).count += item.count
-      } else {
-        circleMarkerMap.set(item.id, { ...item })
-      }
+      circleMarkerMap.set(item.id, { ...item })
     })
 
     circleMarkerMap.forEach((data) => {
@@ -259,16 +255,29 @@ const deleteCircleMap = async (id) => {
   // 关闭 infoWindow
   mapInstance.clearInfoWindow()
 }
-// 搜索定位功能
+
+watch(
+  () => circleStore.checkedCircle,
+  (newVal) => {
+    if (newVal) {
+      // 清空地图
+      if (mapInstance) {
+        mapInstance.clearMap()
+      }
+      markerMap.clear()
+      lightMarkerMap.clear()
+      initMap()
+    }
+  },
+)
 </script>
 <template>
   <div class="fs-container">
-    <div class="fd-map" ref="mapContainer">
-      <div class="topBtnBox">
-        <div class="topBtn" v-if="!isUnlock" @click="toImgStore">相册</div>
-        <div class="topBtn" v-if="!isUnlock" @click="unlockMap">解锁地图</div>
-        <div class="topBtn" v-if="isUnlock" @click="overUnlock">解锁完成</div>
-      </div>
+    <div class="fd-map" ref="mapContainer"></div>
+    <div class="topBtnBox">
+      <div class="topBtn" v-if="!isUnlock" @click="toImgStore">相册</div>
+      <div class="topBtn" v-if="!isUnlock" @click="unlockMap">解锁地图</div>
+      <div class="topBtn" v-if="isUnlock" @click="overUnlock">解锁完成</div>
     </div>
   </div>
 </template>
@@ -292,6 +301,7 @@ const deleteCircleMap = async (id) => {
   z-index: 9999;
   display: flex;
   gap: 10px;
+  pointer-events: auto;
 }
 
 .topBtn {
