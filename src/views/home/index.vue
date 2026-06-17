@@ -29,7 +29,9 @@ const handleCircleClick = () => {
 }
 // 点击加入圈子
 const handleJoinCircle = (item) => {
-  console.log(item)
+  if(circleStore.checkedCircle?.id === item.id) {
+    return
+  }
   circleStore.setCheckedCircle(item)
   router.push('/friendsMap')
   circleOpen.value = false

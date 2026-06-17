@@ -1,6 +1,9 @@
 <script setup>
 import { defineProps, defineEmits } from 'vue'
+import stores from '@/stores'
 import { DArrowRight } from '@element-plus/icons-vue'
+
+const circleStore = stores.useCircleStore()
 
 defineProps({
   item: {
@@ -16,7 +19,7 @@ const joinCircle = (item) => {
 }
 </script>
 <template>
-  <div class="circleItem">
+  <div :class="['circleItem', (item.id === circleStore.checkedCircle?.id ? ' active' : '')]">
     <div class="header">
       <div class="headerName">
         {{ item.circleName }}
@@ -48,5 +51,9 @@ const joinCircle = (item) => {
 }
 .intoBtn {
   float: right;
+}
+.active {
+  border-color: #409eff;
+  background-color: #f5f7fa;
 }
 </style>
