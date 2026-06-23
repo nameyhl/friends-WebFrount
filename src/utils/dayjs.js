@@ -1,19 +1,21 @@
 // utils/dayjs.js
-import { getCurrentInstance } from 'vue'
+import dayjs from 'dayjs'
+import 'dayjs/locale/zh-cn'
+import relativeTime from 'dayjs/plugin/relativeTime'
 
-// 获取 $dayjs 实例
+dayjs.locale('zh-cn')
+dayjs.extend(relativeTime)
+
+// 获取 dayjs 实例
 export const getDayjs = () => {
-  const { proxy } = getCurrentInstance()
-  return proxy.$dayjs
+  return dayjs
 }
 
 // 常用方法封装
 export const formatDate = (date, format = 'YYYY-MM-DD HH:mm:ss') => {
-  const { proxy } = getCurrentInstance()
-  return proxy.$dayjs(date).format(format)
+  return dayjs(date).format(format)
 }
 
 export const fromNow = (date) => {
-  const { proxy } = getCurrentInstance()
-  return proxy.$dayjs(date).fromNow()
+  return dayjs(date).fromNow()
 }

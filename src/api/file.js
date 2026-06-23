@@ -10,6 +10,13 @@ class FileApi {
             data,
         })
     }
+
+    getFileList(id) {
+        return request({
+            url: `${CLASS_NAME}/getFile/${id}`,
+            method: 'get'
+        })
+    }
 }
 
 export default new FileApi()

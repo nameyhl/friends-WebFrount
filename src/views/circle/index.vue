@@ -37,7 +37,6 @@ const getAllCircle = (searchValue) => {
       size: size.value,
     })
     .then((res) => {
-      console.log(res)
       circleList.value = res.data.circles
       total.value = res.data.total
       tableLoading.value = false
