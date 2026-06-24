@@ -6,28 +6,30 @@ import vueDevTools from 'vite-plugin-vue-devtools'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [
-    vue(),
-    vueDevTools(),
-  ],
+  plugins: [vue(), vueDevTools()],
   server: {
     proxy: {
-      "/api": {
-        target: "http://localhost:3000",
+      '/api': {
+        target: 'http://localhost:3000',
         changeOrigin: true,
         secure: false,
       },
-      "/map": {
-        target: "https://restapi.amap.com/v3",
+      '/map': {
+        target: 'https://restapi.amap.com/v3',
         changeOrigin: true,
         secure: false,
         rewrite: (path) => path.replace(/^\/map/, ''),
+      },
+      '/file': {
+        target: 'http://localhost:2912',
+        changeOrigin: true,
+        secure: false,
       },
     },
   },
   resolve: {
     alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url))
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
 })

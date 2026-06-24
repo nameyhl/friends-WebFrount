@@ -103,14 +103,12 @@ const handleSuccess = (res, file) => {
 </template>
 <style scoped lang="scss">
 .addImgBtn {
-  margin: 10px;
   cursor: pointer;
   border: 1px solid #ccc;
-  padding: 20px;
   font-size: 16px;
-  height: 50px;
-  line-height: 50px;
-  width: 50px;
+  height: 100px;
+  line-height: 100px;
+  width: 100px;
   text-align: center;
 }
 </style>

@@ -62,7 +62,6 @@ const hiddenOrShow = () => {
   min-height: 100px;
 }
 .showImgBody {
-  height: 100px;
   animation: slide 0.3s ease-in-out;
 }
 .slideBack {
