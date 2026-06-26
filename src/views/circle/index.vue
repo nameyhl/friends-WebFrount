@@ -147,7 +147,7 @@ const pageChange = (val) => {
 }
 </script>
 <template>
-  <div class="fs-circle flex-column fs-container-main">
+  <div class="fs-circle flex-column fs-container-main fs-content">
     <div class="circleHeader">
       <el-form :model="form" inline>
         <el-form-item label="名称" prop="name">

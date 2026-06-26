@@ -8,7 +8,7 @@ defineProps({
     default: () => ({}),
   },
 })
-const showImgBody = ref(false)
+const showImgBody = ref(true)
 const hasInteracted = ref(false)
 
 const hiddenOrShow = () => {
@@ -19,14 +19,13 @@ const hiddenOrShow = () => {
 
 <template>
   <div class="imgItem">
-    <div class="imgHeader">
+    <div class="imgHeader" @click="hiddenOrShow">
       {{ imgItem.address }}
       <el-button
         type="primary"
         size="small"
         class="showBtn"
         link
-        @click="hiddenOrShow"
         :icon="showImgBody ? Minus : Plus"
       ></el-button>
     </div>
@@ -54,8 +53,11 @@ const hiddenOrShow = () => {
   line-height: 30px;
   padding: 0 10px;
   width: 100%;
-  background-color: #f5f7fa;
+  background-color: var(--el-color-primary);
+  color: #fff;
   border: 1px solid #ccc;
+  font-weight: bold;
+  cursor: pointer;
 }
 .imgBody {
   width: 100%;
@@ -72,6 +74,7 @@ const hiddenOrShow = () => {
   font-size: 18px;
   line-height: 30px;
   float: right;
+  color: #fff;
 }
 
 @keyframes slide {

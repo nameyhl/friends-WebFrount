@@ -1,3 +1,76 @@
+:root {
+  --scrollbar-width: 8px;
+  --scrollbar-track-bg: transparent;
+  --scrollbar-thumb-bg: rgba(124, 58, 237, 0.3);
+  --scrollbar-thumb-hover-bg: rgba(124, 58, 237, 0.6);
+  --scrollbar-thumb-radius: 4px;
+  --scrollbar-transition: opacity 0.3s ease;
+
+  /* 主色基准 */
+  --el-color-primary: #7c3aed;
+  --el-color-primary-light-1: #8b46f0;
+  --el-color-primary-light-2: #9a59f2;
+  --el-color-primary-light-3: #a96cf4;
+  --el-color-primary-light-4: #b87ff6;
+  --el-color-primary-light-5: #c792f8;
+  --el-color-primary-light-6: #d6a5fa;
+  --el-color-primary-light-7: #e5b8fc;
+  --el-color-primary-light-8: #f0cffe;
+  --el-color-primary-light-9: #f8e8ff;
+
+  --el-color-primary-dark-1: #6f34d7;
+  --el-color-primary-dark-2: #602ebf;
+  --el-color-info: #9b72d6;
+  --el-color-info-light-1: #a883dc;
+  --el-color-info-light-2: #b594e2;
+  --el-color-info-light-3: #c2a5e8;
+  --el-color-info-light-4: #cfb6ee;
+  --el-color-info-light-5: #dcc7f4;
+  --el-color-info-dark-1: #8e67c4;
+  --el-color-info-dark-2: #805bb2;
+  --el-color-success: #4b9c89;
+  --el-color-success-light-1: #5ca896;
+  --el-color-success-light-2: #6db4a3;
+  --el-color-success-light-3: #7ec0b0;
+  --el-color-success-light-4: #8fccbd;
+  --el-color-success-light-5: #a0d8ca;
+  --el-color-success-dark-1: #438e7c;
+  --el-color-success-dark-2: #3b806f;
+  --el-color-warning: #c2884e;
+  --el-color-warning-light-1: #ca9460;
+  --el-color-warning-light-2: #d2a072;
+  --el-color-warning-light-3: #daac84;
+  --el-color-warning-light-4: #e2b896;
+  --el-color-warning-light-5: #eac4a8;
+  --el-color-warning-dark-1: #b07c47;
+  --el-color-warning-dark-2: #9e6f3f;
+  --el-color-danger: #a8467c;
+  --el-color-danger-light-1: #b2588b;
+  --el-color-danger-light-2: #bc6a9a;
+  --el-color-danger-light-3: #c67ca9;
+  --el-color-danger-light-4: #d08eb8;
+  --el-color-danger-light-5: #daa0c7;
+  --el-color-danger-dark-1: #983f70;
+  --el-color-danger-dark-2: #883864;
+  /* 文字色 */
+  --el-text-color-primary: #302440;
+  --el-text-color-regular: #5c4b75;
+  --el-text-color-secondary: #8b79a6;
+  --el-text-color-placeholder: #b8a9cc;
+
+  /* 边框色 */
+  --el-border-color: #e4dcf0;
+  --el-border-color-light: #ede6f7;
+  --el-border-color-lighter: #f4effa;
+  --el-border-color-extra-light: #faf7fd;
+
+  /* 背景色 */
+  --el-fill-color: #f4effa;
+  --el-fill-color-light: #f8f4fc;
+  --el-fill-color-lighter: #fcfafe;
+  --el-fill-color-blank: #ffffff;
+}
+
 * {
   margin: 0;
   padding: 0;
@@ -5,7 +78,7 @@
 
 body {
   background-color: #f5f5f5;
-  color: #333;
+  color: var(--el-text-color-primary);
   font-size: 16px;
   height: 100vh;
   width: 100vw;
@@ -39,7 +112,7 @@ body {
 
 .fs-search-btn {
   border: none;
-  background-color: #409eff;
+  background-color: var(--el-color-primary);
   color: #fff;
   border-radius: 0px;
   cursor: pointer;
@@ -47,7 +120,7 @@ body {
 
 .fs-add-btn {
   border: none;
-  background-color: #409eff;
+  background-color: var(--el-color-primary);
   color: #fff;
   border-radius: 0px;
   cursor: pointer;
@@ -56,7 +129,7 @@ body {
   position: absolute;
   top: 50%;
   left: 50%;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -100%);
   width: 30px;
   height: 30px;
 }
@@ -71,4 +144,58 @@ body {
   &:hover {
     background-color: #ff4d4f;
   }
+}
+
+.fs-content {
+  border-radius: 5px;
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+  border: 1px solid #ccc;
+}
+
+/* ========== 全局滚动条样式 ========== */
+
+/* Firefox */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb-bg) var(--scrollbar-track-bg);
+}
+
+/* Chrome, Safari, Edge */
+*::-webkit-scrollbar {
+  width: var(--scrollbar-width);
+  height: var(--scrollbar-width);
+}
+
+*::-webkit-scrollbar-track {
+  background: var(--scrollbar-track-bg);
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb-bg);
+  border-radius: var(--scrollbar-thumb-radius);
+  transition: var(--scrollbar-transition);
+  opacity: 0;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover-bg);
+}
+
+/* 滚动时显示滚动条 */
+html.scrolling *::-webkit-scrollbar-thumb {
+  opacity: 1;
+}
+
+html.scrolling * {
+  scrollbar-color: var(--scrollbar-thumb-bg) var(--scrollbar-track-bg);
+}
+
+/* 非滚动时隐藏滚动条滑块 */
+html:not(.scrolling) *::-webkit-scrollbar-thumb {
+  opacity: 0;
+  transition: var(--scrollbar-transition);
+}
+
+html:not(.scrolling) * {
+  scrollbar-color: transparent var(--scrollbar-track-bg);
 }

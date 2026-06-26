@@ -16,14 +16,13 @@ const getFileList = () => {
 getFileList()
 </script>
 <template>
-  <div class="imgStoreBody">
+  <div class="imgStoreBody fs-content">
     <ImgItem v-for="item in fileListByMap" :key="item.id" :imgItem="item" />
   </div>
 </template>
 <style scoped lang="scss">
 .imgStoreBody {
   box-sizing: border-box;
-  border: 1px solid #ccc;
   border-radius: 5px;
   background-color: #fff;
   padding: 20px;

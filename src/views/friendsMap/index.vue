@@ -44,6 +44,7 @@ const initMap = async () => {
       zoom: 5,
       center: [105.397428, 38.04623],
       viewMode: '3D',
+      mapStyle: 'amap://styles/macaron',
     })
 
     // ✅ 添加地图点击事件 - 点击空白处关闭所有信息窗体

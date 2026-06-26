@@ -29,13 +29,31 @@ const handleCircleClick = () => {
 }
 // 点击加入圈子
 const handleJoinCircle = (item) => {
-  if(circleStore.checkedCircle?.id === item.id) {
+  if (circleStore.checkedCircle?.id === item.id) {
     return
   }
   circleStore.setCheckedCircle(item)
   router.push('/friendsMap')
   circleOpen.value = false
 }
+
+const handleLogout = () => {
+  userStore.logout()
+  router.push('/login')
+}
+const handleUserInfo = () => {
+  console.log(userStore.user)
+}
+const itemList = [
+  {
+    label: '个人信息',
+    click: handleUserInfo,
+  },
+  {
+    label: '退出登录',
+    click: handleLogout,
+  },
+]
 </script>
 <template>
   <el-container class="fs-container flex-column">
@@ -48,7 +66,21 @@ const handleJoinCircle = (item) => {
           {{ circleStore.checkedCircle?.circleName || '默认圈子' }}
         </el-col>
         <el-col class="header-right" :span="8">
-          {{ userStore.user?.nickname || userStore.user?.username }}
+          <el-dropdown trigger="click" style="height: 100%; line-height: 60px">
+            <span class="el-dropdown-link">
+              <span style="cursor: pointer">{{
+                userStore.user?.nickname || userStore.user?.username
+              }}</span>
+              <el-icon class="el-icon--right"><arrow-down /></el-icon>
+            </span>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item v-for="item in itemList" :key="item.label" @click="item.click">
+                  {{ item.label }}
+                </el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
         </el-col>
       </el-row>
     </el-header>
@@ -76,8 +108,13 @@ const handleJoinCircle = (item) => {
 .fd-header {
   height: 60px;
   line-height: 60px;
-  background-color: #fff;
+  background-color: var(--el-color-primary);
   padding: 0 40px;
+  color: #fff;
+}
+
+.el-dropdown {
+  color: #fff;
 }
 
 .fd-body-container {
