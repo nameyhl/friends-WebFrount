@@ -13,6 +13,12 @@ const homeRoutes = [
     pathName: '好友相册',
     component: () => import('@/views/imgStore/index.vue'),
   },
+  {
+    path: '/timeRecall',
+    name: 'timeRecall',
+    pathName: '时间回忆',
+    component: () => import('@/views/timeRecall/index.vue'),
+  }
 ]
 
 const routes = [

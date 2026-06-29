@@ -3,7 +3,7 @@ import { ElMessage } from 'element-plus'
 import { ref, toRefs } from 'vue'
 import circleApi from '@/api/circle'
 import stores from '@/stores'
-const { userStore } = stores
+const userStore  = stores.useUserStore()
 const dialogVisible = ref(false)
 const form = ref({
   name: '',
@@ -32,16 +32,18 @@ const formRef = ref(null)
 const submitForm = () => {
   formRef.value.validate((valid) => {
     if (valid) {
-      console.log(form.value)
+      console.log(userStore)
       let data = {
         creator: userStore.user.id,
         ...form.value,
       }
-      circleApi.createCircle(data).then((res) => {
-        console.log(res)
+      circleApi.createCircle(data).then(() => {
         getAllCircle.value()
         formRef.value.resetFields()
         dialogVisible.value = false
+        ElMessage.success('创建成功')
+      }).catch(() => {
+        ElMessage.error('创建失败')
       })
     } else {
       ElMessage.error('圈名不能为空')

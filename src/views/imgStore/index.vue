@@ -8,6 +8,7 @@ import ImgItem from './components/imgItem.vue'
 const fileListByMap = ref([])
 // 获取地图相册
 const getFileList = () => {
+  console.log('获取到消息')
   fileApi.getFileList(circleStore.checkedCircle.circleId).then((res) => {
     console.log(res)
     fileListByMap.value = res.data || []
@@ -17,7 +18,7 @@ getFileList()
 </script>
 <template>
   <div class="imgStoreBody fs-content">
-    <ImgItem v-for="item in fileListByMap" :key="item.id" :imgItem="item" />
+    <ImgItem v-for="item in fileListByMap" :key="item.id" :imgItem="item" :getFileList="getFileList" />
   </div>
 </template>
 <style scoped lang="scss">

@@ -13,9 +13,14 @@ const props = defineProps({
     type: String,
     default: '',
   },
+  getFileList: {
+    type: Function,
+    default: () => {},
+  },
 })
 
-const { circleMapId } = props
+
+const { circleMapId, getFileList } = props
 const form = ref({
   description: '',
   createdAt: '',
@@ -46,8 +51,14 @@ const submitForm = async () => {
   fileList.value.forEach((item) => {
     formdata.append('file', item.raw)
   })
-  fileApi.uploadImg(formdata).then((res) => {
-    console.log(res)
+  fileApi.uploadImg(formdata).then(() => {
+    ElMessage.success('上传成功')
+    uploadOpen.value = false
+    getFileList()
+    fileList.value = []
+    formRef.value.resetFields()
+  }).catch(() => {
+    ElMessage.error('上传失败')
   })
 }
 
