@@ -7,10 +7,15 @@ const props = defineProps({
     type: Object,
     default: () => {},
   },
+  showAddBtn: {
+    type: Boolean,
+    default: true,
+  },
 })
 
 const imgList = computed(() => props.imgItem.file)
 const { id: circleMapId } = props.imgItem
+const { showAddBtn } = props
 
 const showPreview = ref(false)
 const proviewPath = ref('')
@@ -36,7 +41,7 @@ const closePreview = () => {
       :src="item.path"
       alt
     />
-    <UploadImgForm :circleMapId="circleMapId" />
+    <UploadImgForm v-if="showAddBtn" :circleMapId="circleMapId" />
   </div>
   <div v-if="showPreview" class="imgPreview">
     <ImgPreview :imgPath="proviewPath" @close="closePreview" />
