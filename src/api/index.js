@@ -1,8 +1,13 @@
 import axios from 'axios'
 import stores from '@/stores/index.js'
+import { useRouter } from 'vue-router'
+const router = useRouter()
 
 const getUserStore = () => {
   return stores.useUserStore()
+}
+const getCircleStore = () => {
+  return stores.useCircleStore()
 }
 
 const service = axios.create({
@@ -36,7 +41,10 @@ service.interceptors.response.use(
     let errorData = error.response.data
     if (errorData.code === 401) {
       const userStore = getUserStore()
+      const circleStore = getCircleStore()
+      circleStore.clear()
       userStore.logout()
+      router.push('/login')
     }
     return Promise.reject(errorData)
   },

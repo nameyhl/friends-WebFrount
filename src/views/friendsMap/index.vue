@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue'
 import axios from 'axios'
 import circleMapApi from '@/api/circleMap'
+import fileApi from '@/api/file'
 import stores from '@/stores/index.js'
 import { ElMessage } from 'element-plus'
 import { watch } from 'vue'
@@ -9,8 +10,10 @@ import { watch } from 'vue'
 const userStore = stores.useUserStore()
 const circleStore = stores.useCircleStore()
 
+let mapAddressList = ref([])
 const getCircleMap = async () => {
   const res = await circleMapApi.getCircleMap(circleStore.checkedCircle.circleId)
+  mapAddressList.value = res.data
   return res
 }
 
@@ -101,12 +104,16 @@ const createMarkerContent = (data) => {
     extData: data,
     position: position,
     title: `${data.address}`,
-    content: `<img src="${darkMarker}" alt="marker" class="darkMarker markerImg" />`,
+    content: `<img src="${darkMarker}" alt="marker" class="darkMarker markerImg" />
+                <div class="markerAddress">${data.address}</div>
+             `,
   })
   const infoWindow = createInfoWindow(data)
 
-  marker.on('click', (e) => {
+  marker.on('click', async (e) => {
     clickMarker(e.target.getExtData())
+    // 通过点亮的地图来获取图片列表
+    await getPictureListByMap(e.target.getExtData().id)
     infoWindow.open(mapInstance, position)
   })
 
@@ -114,6 +121,11 @@ const createMarkerContent = (data) => {
     closeInfoWindow()
   })
   return marker
+}
+// 通过点亮的地图来获取图片列表
+const getPictureListByMap = async (circleMapId) => {
+  const res = await fileApi.getPictureListByMap(circleMapId)
+  return res
 }
 
 const closeInfoWindow = () => {
@@ -135,7 +147,9 @@ const createLightMarker = (data) => {
     extData: data,
     position: position,
     title: `${data.address}`,
-    content: `<img src="${lightMarker}" alt="marker" class="lightMarker markerImg" />`,
+    content: `<img src="${lightMarker}" alt="marker" class="lightMarker markerImg" />
+                <div class="markerAddress">${data.address}</div>
+             `,
   })
 
   marker.on('click', () => {
@@ -146,11 +160,13 @@ const createLightMarker = (data) => {
 
 const createInfoWindow = (data) => {
   return new window.AMap.InfoWindow({
-    content: `<div style="padding:10px;" class="mapInfoWindow">
+    content: `<div  class="mapInfoWindow">
                   <div>${data.address}</div>
+                  <div>${data?.description || '暂无描述'}</div>
                   <button class="mapDeleteBtn" onclick="deleteCircleMap(${data.id})">删除</button>
+                  <button class="mapCheckBtn" onclick="checkDetail(${data.id}, '${data.address}')">查看图片</button>
               </div>`,
-    offset: new window.AMap.Pixel(0, -20),
+    offset: new window.AMap.Pixel(50, -30),
   })
 }
 
@@ -185,10 +201,47 @@ const clickMarker = (data) => {
 onMounted(() => {
   initMap()
   window.deleteCircleMap = deleteCircleMap
+  window.checkDetail = checkDetail
 })
 
 const isUnlock = ref(false)
 let clickHandler = null
+
+const unlockForm = ref({
+  address: '',
+})
+const unlockRules = ref({
+  address: [{ required: true, message: '请输入地点描述', trigger: 'blur' }],
+})
+
+const unlockFormRef = ref(null)
+const openUnlockDialog = ref(false)
+
+const submitUnlockForm = async () => {
+  await unlockFormRef.value.validate()
+  let data = unlockForm.value
+
+  circleMapApi
+    .createCircleMap(data)
+    .then((res) => {
+      const marker = createMarkerContent(res.data)
+      mapInstance.add(marker)
+      markerMap.set(marker.getExtData().id, marker)
+      ElMessage.success('创建成功')
+      closeUnlockDialog()
+    })
+    .catch((err) => {
+      ElMessage.error(err.message)
+      console.log(err)
+    })
+}
+
+const closeUnlockDialog = () => {
+  openUnlockDialog.value = false
+  unlockForm.value = {
+    address: '',
+  }
+}
 
 const unlockMap = () => {
   isUnlock.value = true
@@ -217,17 +270,13 @@ const unlockMap = () => {
           address: address,
           creator: userStore.user?.id,
         }
-        circleMapApi
-          .createCircleMap(params)
-          .then((res) => {
-            const marker = createMarkerContent(res.data)
-            mapInstance.add(marker)
-            markerMap.set(marker.getExtData().id, marker)
-          })
-          .catch((err) => {
-            ElMessage.error(err.message)
-            console.log(err)
-          })
+        // 判断是否已存在该地址的地点
+        if (mapAddressList.value.some((item) => item.address === address)) {
+          ElMessage.error('该地址已存在，可以前往相册查看')
+          return
+        }
+        openUnlockDialog.value = true
+        unlockForm.value = params
       })
   }
 
@@ -257,6 +306,27 @@ const deleteCircleMap = async (id) => {
   mapInstance.clearInfoWindow()
 }
 
+const drawerOpen = ref(false)
+const drawerTitle = ref('查看图片')
+const imgList = ref([])
+const imgLoading = ref(false)
+// 查看位置上传图片详情
+const checkDetail = async (id, address) => {
+  imgLoading.value = true
+  const res = await getPictureListByMap(id)
+  imgList.value = res.data
+  drawerTitle.value = `查看${res.data.length}张图片 - ${address}`
+  drawerOpen.value = true
+  imgLoading.value = false
+}
+
+// 关闭抽屉
+const handleClose = () => {
+  drawerOpen.value = false
+  imgList.value = []
+  imgLoading.value = false
+}
+
 watch(
   () => circleStore.checkedCircle,
   (newVal) => {
@@ -280,7 +350,42 @@ watch(
       <div class="topBtn" v-if="!isUnlock" @click="unlockMap">解锁地图</div>
       <div class="topBtn" v-if="isUnlock" @click="overUnlock">解锁完成</div>
     </div>
+    <el-drawer
+      v-model="drawerOpen"
+      :title="drawerTitle"
+      direction="rtl"
+      :close-on-click-modal="false"
+      @handleClose="handleClose"
+    >
+      <div v-loading="imgLoading">
+        <div v-for="item in imgList" :key="item.id" class="imgBox">
+          <div class="imgTitle">{{ item.description || '暂无描述' }}</div>
+          <img style="width: 100%; height: auto" :src="item.path" alt="" />
+        </div>
+      </div>
+    </el-drawer>
   </div>
+  <el-dialog v-model="openUnlockDialog" title="解锁地图" width="30%">
+    <el-form :model="unlockForm" ref="unlockFormRef" :rules="unlockRules" label-width="80px">
+      <el-form-item label="地点" prop="address">
+        <el-input v-model="unlockForm.address" disabled placeholder="请输入地点" />
+      </el-form-item>
+      <el-form-item label="地点描述" prop="description">
+        <el-input
+          v-model="unlockForm.description"
+          type="textarea"
+          :rows="4"
+          placeholder="请输入地点描述"
+        />
+      </el-form-item>
+    </el-form>
+    <el-form-item>
+      <el-space>
+        <el-button type="primary" @click="submitUnlockForm">解锁</el-button>
+        <el-button @click="closeUnlockDialog">取消</el-button>
+      </el-space>
+    </el-form-item>
+  </el-dialog>
 </template>
 <style scoped lang="scss">
 .fs-container {
@@ -309,12 +414,22 @@ watch(
   padding: 8px 16px;
   color: #000;
   border-radius: 4px;
-  border: 1px solid #1890ff;
+  border: 1px solid var(--el-color-primary);
   cursor: pointer;
 
   &:hover {
-    background: #1890ff;
+    background: var(--el-color-primary);
     color: #fff;
   }
+}
+
+:deep(.el-overlay) {
+  pointer-events: none; /* 关键：让点击穿透遮罩层 */
+  background-color: rgba(0, 0, 0, 0);
+}
+
+/* 恢复抽屉本身的点击事件，使其内部可操作 */
+:deep(.el-drawer) {
+  pointer-events: auto;
 }
 </style>

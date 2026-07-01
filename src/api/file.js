@@ -37,6 +37,14 @@ class FileApi {
       params: data,
     })
   }
+
+  // 通过点亮的地图来获取图片列表
+  getPictureListByMap(circleMapId) {
+    return request({
+      url: `${CLASS_NAME}/getPictureByCircleMapId/${circleMapId}`,
+      method: 'get',
+    })
+  }
 }
 
 export default new FileApi()

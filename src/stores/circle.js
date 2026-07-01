@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import circleApi from '@/api/circle.js'
 import { ref } from 'vue'
+import { ElMessage } from 'element-plus'
 
 const useCircleStore = defineStore(
   'circle',
@@ -8,15 +9,24 @@ const useCircleStore = defineStore(
     const circleList = ref([])
 
     const getCircleList = (userId) => {
-      circleApi
-        .getCircleByUserId(userId)
-        .then((res) => {
-          circleList.value = res.data
-          checkedCircle.value = circleList.value[0]
-        })
-        .catch((err) => {
-          console.error('获取圈子列表失败:', err)
-        })
+      return new Promise((resolve, reject) => {
+        circleApi
+          .getCircleByUserId(userId)
+          .then((res) => {
+            if (res.data.length === 0) {
+              ElMessage.warning('您暂无圈子')
+              reject('您暂无圈子')
+              return
+            }
+            circleList.value = res.data
+            checkedCircle.value = circleList.value[0]
+            resolve(res.data)
+          })
+          .catch((err) => {
+            console.error('获取圈子列表失败:', err)
+            reject(err)
+          })
+      })
     }
 
     const checkedCircle = ref(null)
@@ -25,7 +35,13 @@ const useCircleStore = defineStore(
       checkedCircle.value = circle
     }
 
-    return { circleList, getCircleList, checkedCircle, setCheckedCircle }
+    const clear = () => {
+      console.log('clear')
+      circleList.value = []
+      checkedCircle.value = null
+    }
+
+    return { circleList, getCircleList, checkedCircle, setCheckedCircle, clear }
   },
   {
     persist: true,

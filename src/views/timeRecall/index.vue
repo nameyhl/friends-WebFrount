@@ -1,6 +1,6 @@
 <script setup>
 import FileApi from '@/api/file.js'
-import { ref } from 'vue'
+import { ref, watch, onUnmounted } from 'vue'
 import stores from '@/stores/index.js'
 import ImgList from '@/components/fsImg/imgList.vue'
 import dayjs from 'dayjs'
@@ -9,12 +9,16 @@ const circleStore = stores.useCircleStore()
 const timeList = ref([])
 
 const getTiemList = async () => {
-  console.log(circleStore.checkedCircle.id)
-  timeList.value = (await FileApi.getPictureTime(circleStore.checkedCircle.circleId)).data
+  let timeValue = (await FileApi.getPictureTime(circleStore.checkedCircle.circleId)).data
+  timeList.value = timeValue
+  getImgList()
 }
 getTiemList()
-const active = ref(0)
+const active = ref(1)
 const clickStep = (index) => {
+  if (isAnimation.value) {
+    return
+  }
   active.value = index + 1
   getImgList()
 }
@@ -29,10 +33,43 @@ const getImgList = async () => {
       .endOf('day')
       .format('YYYY-MM-DD HH:mm:ss'),
   }
-
+  // 动画中
+  isAnimation.value = true
   imgList.value = (await FileApi.getPictureList(getData)).data
-  console.log(imgList)
+  setTimeout(() => {
+    isAnimation.value = false
+  }, 1000)
 }
+// 是否动画中
+const isAnimation = ref(false)
+const handleKeydown = (e) => {
+  if (isAnimation.value) {
+    return
+  }
+  if (e.key === 'ArrowLeft') {
+    if (active.value <= 1) {
+      return
+    }
+    active.value--
+  }
+  if (e.key === 'ArrowRight') {
+    if (active.value >= timeList.value.length) {
+      return
+    }
+    active.value++
+  }
+}
+
+window.addEventListener('keydown', handleKeydown)
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', handleKeydown)
+})
+
+// 监听 value1 的变化
+watch(active, () => {
+  getImgList()
+})
 </script>
 
 <template>
@@ -47,7 +84,7 @@ const getImgList = async () => {
         />
       </el-steps>
     </div>
-    <div class="timeRecallContent flex-1">
+    <div class="timeRecallContent flex-1" :class="{ 'fs-animation': isAnimation }">
       <div v-for="(item, index) in imgList" :key="index">
         <div class="timeRecallContentTitle">
           {{ item.uploaderName }}在{{ item.address }}上传了{{ item.file.length }}张图片
@@ -76,5 +113,19 @@ const getImgList = async () => {
 
 .timeRecallContent {
   overflow: auto;
+}
+// timeRecallContent的动画
+.fs-animation {
+  animation: timeRecallContent 1s ease-in-out;
+}
+
+// timeRecllContent的动画
+@keyframes timeRecallContent {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
 }
 </style>

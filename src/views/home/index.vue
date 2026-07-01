@@ -9,10 +9,19 @@ const router = useRouter()
 
 const userStore = stores.useUserStore()
 const circleStore = stores.useCircleStore()
-
-circleStore.getCircleList(userStore.user?.id)
-
 const route = useRoute()
+
+const validHomeRoutes = ['home']
+
+circleStore.getCircleList(userStore.user?.id).catch((err) => {
+  console.error(err)
+  router.push('/noCircle')
+})
+
+if (validHomeRoutes.includes(route.name)) {
+  router.push('/friendsMap')
+}
+
 const routeName = ref(route.name)
 
 // 监听当前路由变化
@@ -38,6 +47,7 @@ const handleJoinCircle = (item) => {
 }
 
 const handleLogout = () => {
+  circleStore.clear()
   userStore.logout()
   router.push('/login')
 }

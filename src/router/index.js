@@ -18,7 +18,13 @@ const homeRoutes = [
     name: 'timeRecall',
     pathName: '时间回忆',
     component: () => import('@/views/timeRecall/index.vue'),
-  }
+  },
+  {
+    path: '/foodStore',
+    name: 'foodStore',
+    pathName: '吃什么呢',
+    component: () => import('@/views/foodStore/index.vue'),
+  },
 ]
 
 const routes = [
@@ -27,10 +33,16 @@ const routes = [
     redirect: '/home',
   },
   {
+    path: '/noCircle',
+    name: 'noCircle',
+    pathName: '暂无圈子',
+    component: () => import('@/views/noCircle/index.vue'),
+  },
+  {
     path: '/home',
     name: 'home',
     component: () => import('@/views/home/index.vue'),
-    redirect: '/friendsMap',
+    // redirect: '/friendsMap',
     children: [
       {
         path: '/circle',

@@ -1,5 +1,5 @@
 <script setup>
-import { defineProps, ref } from 'vue'
+import { ref } from 'vue'
 import { Plus, Minus } from '@element-plus/icons-vue'
 import ImgList from '@/components/fsImg/imgList.vue'
 defineProps({

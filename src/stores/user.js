@@ -1,7 +1,5 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import router from '@/router'
-import { ElMessage } from 'element-plus'
 
 const useUserStore = defineStore(
   'user',
@@ -24,8 +22,6 @@ const useUserStore = defineStore(
     }
 
     function logout() {
-      router.push('/login')
-      ElMessage.success('退出成功')
       user.value = null
       isSuperAdmin.value = false
     }

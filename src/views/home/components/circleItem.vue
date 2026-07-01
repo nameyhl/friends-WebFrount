@@ -1,5 +1,4 @@
 <script setup>
-import { defineProps, defineEmits } from 'vue'
 import stores from '@/stores'
 import { DArrowRight } from '@element-plus/icons-vue'
 
@@ -19,7 +18,7 @@ const joinCircle = (item) => {
 }
 </script>
 <template>
-  <div :class="['circleItem', (item.id === circleStore.checkedCircle?.id ? ' active' : '')]">
+  <div :class="['circleItem', item.id === circleStore.checkedCircle?.id ? ' active' : '']">
     <div class="header">
       <div class="headerName">
         {{ item.circleName }}

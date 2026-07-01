@@ -1,5 +1,5 @@
 <script setup>
-import { ref, defineProps, onUnmounted } from 'vue'
+import { ref, onUnmounted } from 'vue'
 import { CloseBold } from '@element-plus/icons-vue'
 defineProps({
   imgPath: {

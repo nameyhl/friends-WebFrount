@@ -135,14 +135,26 @@ body {
 }
 .mapDeleteBtn {
   padding: 5px 15px;
-  background-color: red;
+  background-color: var(--el-color-danger);
   color: #fff;
-  border: 1px solid red;
+  border: 1px solid var(--el-color-danger);
   font-size: 14px;
   font-weight: bold;
 
   &:hover {
-    background-color: #ff4d4f;
+    background-color: var(--el-color-danger-light-1);
+  }
+}
+.mapCheckBtn {
+  padding: 5px 15px;
+  background-color: var(--el-color-primary);
+  color: #fff;
+  border: 1px solid var(--el-color-primary);
+  font-size: 14px;
+  font-weight: bold;
+
+  &:hover {
+    background-color: var(--el-color-primary-light-1);
   }
 }
 
@@ -155,6 +167,16 @@ body {
   height: 100%;
   background-color: #fff;
   overflow: hidden;
+}
+
+.markerAddress {
+  font-size: 14px;
+  color: var(--el-text-color-secondary);
+  width: 100px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transform: translateY(5px);
 }
 
 /* ========== 全局滚动条样式 ========== */
