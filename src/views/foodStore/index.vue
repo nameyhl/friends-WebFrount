@@ -1,5 +1,6 @@
 <script setup>
-// import axios from 'axios'
+import StoreList from '@/views/foodStore/component/storeList.vue'
+import AddStore from '@/views/foodStore/component/addStore.vue'
 
 import circleMapApi from '@/api/circleMap.js'
 import stores from '@/stores/index.js'
@@ -28,22 +29,8 @@ const scrollRight = () => {
     })
   }
 }
-// // 获取附近的店铺
-// const getNearFood = async () => {
-//   let res = await axios.get('/map/place/around', {
-//     params: {
-//       location: '30.665881,104.075287',
-//       key: '1d22e7c706e1d3add607182da25530a1',
-//       radius: 3000,
-//       extensions: 'all',
-//       offset: 1,
-//       page: 1,
-//       keywords: '跷脚牛肉(内姜街73号院店)',
-//     },
-//   })
-//   console.log(res.data)
-// }
-// getNearFood()
+
+let storeList = ref([])
 
 // 查询该圈子解锁的地图
 const circlMapList = ref([])
@@ -56,22 +43,56 @@ const getCircleMap = async () => {
   let res = await circleMapApi.getCircleMap(circleStore.checkedCircle?.circleId)
   circlMapList.value = res.data
   circleMapId.value = res.data[0]?.id || ''
+  if (res.data[0]) {
+    currentCircleMap.value = res.data[0]
+  }
 }
 getCircleMap()
+
+const componentType = ref('storeList')
+
+const clickAddBtn = () => {
+  if (!currentCircleMap.value.id && circlMapList.value.length > 0) {
+    currentCircleMap.value = circlMapList.value[0]
+  }
+  componentType.value = 'addStore'
+}
+
+const currentCircleMap = ref({})
+const getCurrentCircleMap = (id) => {
+  let item = circlMapList.value.find((item) => item.id === id)
+  currentCircleMap.value = item
+  console.log(currentCircleMap.value)
+}
+const tabChange = (val) => {
+  currentCircleMap.value = {}
+  getCurrentCircleMap(val)
+}
 </script>
 <template>
-  <div class="fs-content">
-    <div class="food-header">
+  <div class="fs-content flex-column">
+    <div v-if="componentType === 'storeList'" class="food-header">
       <div class="header-left" @click="scrollLeft">
         <el-icon><ArrowLeft /></el-icon>
       </div>
       <div class="header-center" ref="scrollContainer">
-        <el-segmented v-model="circleMapId" :options="circlMapList" :props="props" />
+        <el-segmented
+          v-model="circleMapId"
+          :options="circlMapList"
+          :props="props"
+          @change="tabChange"
+        />
       </div>
       <div class="header-right" @click="scrollRight">
         <el-icon><ArrowRight /></el-icon>
       </div>
     </div>
+    <StoreList
+      v-if="componentType === 'storeList'"
+      :storeList="storeList"
+      @clickAddBtn="clickAddBtn"
+    />
+    <AddStore v-if="componentType === 'addStore'" :currentCircleMap="currentCircleMap" />
   </div>
 </template>
 <style scoped lang="scss">
@@ -100,5 +121,10 @@ getCircleMap()
   cursor: pointer;
   width: 40px;
   text-align: center;
+}
+
+.storeContent {
+  display: flex;
+  overflow: hidden;
 }
 </style>

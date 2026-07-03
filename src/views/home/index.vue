@@ -143,6 +143,7 @@ const itemList = [
   height: 100%;
   padding: 10px;
   overflow: hidden;
+  width: calc(100% - 250px);
 }
 
 .header-center {
