@@ -1,10 +1,17 @@
 <script setup>
+import stores from '@/stores/index.js'
+const storeStore = stores.useStoreStore()
 defineProps({
   storeList: {
     type: Array,
     default: () => [],
   },
 })
+
+const handleClick = (store) => {
+  storeStore.setCheckStore(store)
+  storeStore.setStoreType('storeDetail')
+}
 </script>
 <template>
   <div class="store-card-list">
@@ -20,7 +27,7 @@ defineProps({
           <span>{{ item.address }}</span>
         </div>
         <div class="footerButton">
-          <el-button type="primary">查看详情</el-button>
+          <el-button type="primary" @click="handleClick(item)">查看详情</el-button>
         </div>
       </template>
     </el-card>

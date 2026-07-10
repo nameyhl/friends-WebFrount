@@ -1,17 +1,17 @@
 <script setup>
 import axios from 'axios'
-import { ref, onMounted, onUnmounted, toRefs } from 'vue'
+import { ref, onMounted, onUnmounted, watch } from 'vue'
 import StoreCard from './storeCard.vue'
+import { ArrowLeft } from '@element-plus/icons-vue'
+import stores from '@/stores/index.js'
+const storeStore = stores.useStoreStore()
 
 const props = defineProps({
   currentCircleMap: {
     type: Object,
-    default: () => {},
+    default: () => ({}),
   },
 })
-
-const { currentCircleMap } = toRefs(props)
-console.log(currentCircleMap)
 
 const nearFoodList = ref([])
 const page = ref(1)
@@ -21,13 +21,11 @@ const scrollContainer = ref(null)
 const getNearFood = async (data, isAppend = false) => {
   if (isLoading.value) return
 
-  console.log(currentCircleMap.value, currentCircleMap.value)
-
   isLoading.value = true
   try {
     const res = await axios.get('/map/place/around', {
       params: {
-        location: currentCircleMap.value.latitude + ',' + currentCircleMap.value.longitude,
+        location: props.currentCircleMap.latitude + ',' + props.currentCircleMap.longitude,
         key: '1d22e7c706e1d3add607182da25530a1',
         radius: 30000,
         extensions: 'all',
@@ -42,16 +40,13 @@ const getNearFood = async (data, isAppend = false) => {
     } else {
       nearFoodList.value = res.data.pois
     }
-    console.log(res.data)
     let resCount = res.data.count || 0
-    console.log(resCount, res.data.pois.length)
 
     if (resCount == 0 || resCount == res.data.pois.length) {
       count.value = 0
     } else {
       count.value = resCount
     }
-    console.log(count.value)
   } finally {
     isLoading.value = false
   }
@@ -87,7 +82,9 @@ const handleScroll = () => {
 }
 
 onMounted(() => {
-  getNearFood('')
+  if (props.currentCircleMap.latitude && props.currentCircleMap.longitude) {
+    getNearFood('')
+  }
   if (scrollContainer.value) {
     scrollContainer.value.addEventListener('scroll', handleScroll)
   }
@@ -98,10 +95,30 @@ onUnmounted(() => {
     scrollContainer.value.removeEventListener('scroll', handleScroll)
   }
 })
+
+watch(
+  () => props.currentCircleMap,
+  (newMap) => {
+    if (newMap.latitude && newMap.longitude) {
+      page.value = 1
+      nearFoodList.value = []
+      getNearFood('')
+    }
+  },
+  { deep: true },
+)
+const goBack = () => {
+  storeStore.setStoreType('storeList')
+}
 </script>
 <template>
   <div class="addStore flex-column">
     <div class="add-header">
+      <!-- 返回按钮 -->
+      <div class="back-btn" @click="goBack">
+        <el-icon><ArrowLeft /></el-icon>返回店铺列表
+      </div>
+
       <el-form :model="form" ref="formRef" :inline="true">
         <el-form-item label="店铺名称" prop="name">
           <el-input v-model="form.name" placeholder="请输入店铺名称" />
@@ -134,16 +151,25 @@ onUnmounted(() => {
 }
 .noData {
   position: absolute;
-  bottom: 10px;
   left: 50%;
   transform: translateX(-50%);
   text-align: center;
 }
 .loading {
   position: absolute;
-  bottom: 10px;
   left: 50%;
   transform: translateX(-50%);
   text-align: center;
+}
+.add-header {
+  display: flex;
+  align-items: center;
+  .back-btn {
+    margin-bottom: 18px;
+    margin-right: 10px;
+    border: 1px solid #ccc;
+    padding: 5px 10px;
+    cursor: pointer;
+  }
 }
 </style>

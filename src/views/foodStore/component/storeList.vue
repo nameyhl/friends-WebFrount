@@ -1,5 +1,9 @@
 <script setup>
 import { ref } from 'vue'
+import StoreCard from '@/views/foodStore/component/storeCard.vue'
+import stores from '@/stores'
+
+const storeStore = stores.useStoreStore()
 
 const searchForm = ref({
   nameName: '',
@@ -20,9 +24,8 @@ defineProps({
   },
 })
 
-const emit = defineEmits(['clickAddBtn'])
 const clickAddBtn = () => {
-  emit('clickAddBtn')
+  storeStore.setStoreType('addStore')
 }
 </script>
 <template>

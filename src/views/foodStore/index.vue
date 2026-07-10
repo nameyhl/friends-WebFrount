@@ -1,12 +1,14 @@
 <script setup>
 import StoreList from '@/views/foodStore/component/storeList.vue'
 import AddStore from '@/views/foodStore/component/addStore.vue'
+import StoreDetial from '@/views/foodStore/component/storeDetial.vue'
 
 import circleMapApi from '@/api/circleMap.js'
 import stores from '@/stores/index.js'
-import { ref } from 'vue'
+import { onUnmounted, ref, watch } from 'vue'
 import { ArrowLeft, ArrowRight } from '@element-plus/icons-vue'
 const circleStore = stores.useCircleStore()
+const storeStore = stores.useStoreStore()
 
 const scrollContainer = ref(null)
 
@@ -30,44 +32,56 @@ const scrollRight = () => {
   }
 }
 
-let storeList = ref([])
-
-// 查询该圈子解锁的地图
 const circlMapList = ref([])
 const props = {
   label: 'address',
   value: 'id',
 }
 const circleMapId = ref('')
+const isLoading = ref(false)
+
 const getCircleMap = async () => {
-  let res = await circleMapApi.getCircleMap(circleStore.checkedCircle?.circleId)
-  circlMapList.value = res.data
-  circleMapId.value = res.data[0]?.id || ''
-  if (res.data[0]) {
-    currentCircleMap.value = res.data[0]
+  isLoading.value = true
+  try {
+    let res = await circleMapApi.getCircleMap(circleStore.checkedCircle?.circleId)
+    circlMapList.value = res.data
+    circleMapId.value = res.data[0]?.id || ''
+    if (res.data[0]) {
+      storeStore.setCurrentCircleMap(res.data[0])
+    }
+  } catch (err) {
+    console.error('获取圈子地图失败:', err)
+  } finally {
+    isLoading.value = false
   }
 }
+
 getCircleMap()
 
-const componentType = ref('storeList')
+const componentType = ref(storeStore.storeType)
 
-const clickAddBtn = () => {
-  if (!currentCircleMap.value.id && circlMapList.value.length > 0) {
-    currentCircleMap.value = circlMapList.value[0]
-  }
-  componentType.value = 'addStore'
-}
+watch(
+  () => storeStore.storeType,
+  (newType) => {
+    componentType.value = newType
+  },
+)
 
-const currentCircleMap = ref({})
 const getCurrentCircleMap = (id) => {
   let item = circlMapList.value.find((item) => item.id === id)
-  currentCircleMap.value = item
-  console.log(currentCircleMap.value)
+  if (item) {
+    storeStore.setCurrentCircleMap(item)
+  }
 }
+
 const tabChange = (val) => {
-  currentCircleMap.value = {}
   getCurrentCircleMap(val)
 }
+
+// 销毁时
+onUnmounted(() => {
+  storeStore.setStoreType('storeList')
+})
 </script>
 <template>
   <div class="fs-content flex-column">
@@ -87,12 +101,10 @@ const tabChange = (val) => {
         <el-icon><ArrowRight /></el-icon>
       </div>
     </div>
-    <StoreList
-      v-if="componentType === 'storeList'"
-      :storeList="storeList"
-      @clickAddBtn="clickAddBtn"
-    />
-    <AddStore v-if="componentType === 'addStore'" :currentCircleMap="currentCircleMap" />
+
+    <StoreList v-if="componentType === 'storeList'" :storeList="storeStore.storeList" />
+    <AddStore v-if="componentType === 'addStore'" :currentCircleMap="storeStore.currentCircleMap" />
+    <StoreDetial v-if="componentType === 'storeDetail'" :storeDetail="storeStore.checkStore" />
   </div>
 </template>
 <style scoped lang="scss">
