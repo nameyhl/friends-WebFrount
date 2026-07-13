@@ -1,12 +1,65 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { ArrowLeft } from '@element-plus/icons-vue'
 import stores from '@/stores/index.js'
 const storeStore = stores.useStoreStore()
 const storeDetail = computed(() => storeStore.checkStore)
+import bindApi from '@/api/bindApi'
+const circleStore = stores.useCircleStore()
 
+const userList = ref([])
+// 获取绑定用户列表
+const getBindUserList = () => {
+  bindApi
+    .getCircleUserList({
+      circleId: circleStore.checkedCircle.circleId,
+    })
+    .then((res) => {
+      userList.value = res.data
+    })
+}
 const goBack = () => {
   storeStore.goBack()
+}
+
+const collectDialog = ref(false)
+
+const openDialog = () => {
+  collectDialog.value = true
+  getBindUserList()
+}
+const collectForm = ref({
+  recommendIndex: '',
+  partner: '',
+})
+
+const collectRules = ref({
+  recommendIndex: [{ required: true, message: '请选择推荐指数', trigger: 'blur' }],
+  partner: [{ required: true, message: '请选择同行伙伴', trigger: 'blur' }],
+})
+
+const closeDialog = () => {
+  collectForm.value = {
+    recommendIndex: '',
+    partner: '',
+  }
+  collectDialog.value = false
+}
+
+const collectFormRef = ref(null)
+
+const submitForm = () => {
+  collectFormRef.value.validate(async (valid) => {
+    if (valid) {
+      console.log(collectForm.value)
+      // 添加到收藏
+      const data = {
+        ...storeDetail.value,
+        ...collectForm.value,
+      }
+      console.log(data)
+    }
+  })
 }
 </script>
 <template>
@@ -19,19 +72,108 @@ const goBack = () => {
         </div>
       </div>
       <div class="centerBox">
-        <span>{{ storeDetail.name }}</span>
+        <span>{{ storeDetail?.name || '未设置' }}</span>
       </div>
       <div class="rightBox">
-        <el-button type="primary" style="float: right">返回</el-button>
+        <el-button type="primary" style="float: right" @click="openDialog">添加收藏</el-button>
       </div>
     </div>
-    <div class="detail-content flex-1"></div>
+    <div class="detail-content flex-1">
+      <div class="detail-table">
+        <el-row class="fs-row">
+          <el-col class="label" :span="6">
+            <span>营业时间：</span>
+          </el-col>
+          <el-col class="value" :span="6">
+            <span>{{ storeDetail?.opentime || '未设置' }}</span>
+          </el-col>
+          <el-col class="label" :span="6">
+            <span>评分：</span>
+          </el-col>
+          <el-col class="value" :span="6">
+            <span
+              ><el-rate
+                v-model="storeDetail.rating"
+                disabled
+                show-score
+                text-color="#ff9900"
+                score-template="{value}"
+            /></span>
+          </el-col>
+        </el-row>
+        <el-row class="fs-row">
+          <el-col class="label" :span="6">
+            <span>地址：</span>
+          </el-col>
+          <el-col class="value" :span="6">
+            <span>{{ storeDetail?.address || '未设置' }}</span>
+          </el-col>
+          <el-col class="label" :span="6">
+            <span>推荐指数：</span>
+          </el-col>
+          <el-col class="value" :span="6">
+            <span>{{ storeDetail?.recommendIndex || '暂未推荐' }}</span>
+          </el-col>
+        </el-row>
+        <el-row class="fs-row">
+          <el-col class="label" :span="6">
+            <span>标签：</span>
+          </el-col>
+          <el-col class="value" :span="18">
+            <div>
+              <el-tag
+                style="margin-right: 5px"
+                v-for="item in storeDetail?.tags.split(',')"
+                :key="item"
+                type="primary"
+                >{{ item }}</el-tag
+              >
+            </div>
+          </el-col>
+        </el-row>
+      </div>
+      <div class="detail-content-img">
+        <img
+          v-for="item in storeDetail?.photos"
+          width="100%"
+          :key="item.url"
+          :src="item.url"
+          alt=""
+        />
+      </div>
+    </div>
   </div>
+  <el-dialog v-model="collectDialog" @close="closeDialog" title="添加收藏">
+    <el-form :model="collectForm" :rules="collectRules" ref="collectFormRef">
+      <el-form-item label="推荐指数" prop="recommendIndex">
+        <el-rate
+          v-model="collectForm.recommendIndex"
+          text-color="#ff9900"
+          score-template="{value}"
+        />
+      </el-form-item>
+      <el-form-item label="同行伙伴" prop="partner">
+        <el-select v-model="collectForm.partner" placeholder="请选择">
+          <el-option
+            v-for="user in userList"
+            :key="user.userId"
+            :label="user.nickname"
+            :value="user.userId"
+          />
+        </el-select>
+      </el-form-item>
+    </el-form>
+    <template #footer>
+      <el-button @click="closeDialog">取消</el-button>
+      <el-button type="primary" @click="submitForm">确定</el-button>
+    </template>
+  </el-dialog>
 </template>
 <style scoped lang="scss">
 .store-detail {
   padding: 20px;
   height: 100%;
+  overflow: hidden;
 }
 .detail-header {
   display: flex;
@@ -43,6 +185,9 @@ const goBack = () => {
     align-items: center;
   }
 }
+.detail-content {
+  overflow: auto;
+}
 .back-btn {
   border: 1px solid #ccc;
   padding: 5px 10px;
@@ -51,5 +196,39 @@ const goBack = () => {
 }
 .centerBox {
   text-align: center;
+}
+
+.label {
+  font-weight: bold;
+  text-align: center;
+  height: 40px;
+  line-height: 40px;
+  border-right: 1px solid #ccc;
+  border-left: 1px solid #ccc;
+}
+.value {
+  height: 40px;
+  padding-left: 10px;
+  line-height: 40px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.detail-table {
+  margin: 20px 0;
+}
+.fs-row {
+  border-bottom: 1px solid #ccc;
+  border-right: 1px solid #ccc;
+  &:first-child {
+    border-top: 1px solid #ccc;
+  }
+  margin: 0;
+}
+
+.detail-content-img {
+  width: 80%;
+  margin: 0 auto;
 }
 </style>

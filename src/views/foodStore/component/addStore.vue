@@ -34,15 +34,29 @@ const getNearFood = async (data, isAppend = false) => {
         keywords: data,
       },
     })
+    let foodList = res.data.pois.map((item) => {
+      console.log(item)
+
+      return {
+        name: item.name,
+        location: item.location,
+        opentime: item.biz_ext?.opentime || item.biz_ext?.opentime2,
+        rating: item.biz_ext?.rating,
+        address: item?.address,
+        recommendIndex: null,
+        photos: item?.photos || [],
+        tags: item?.atag || [],
+      }
+    })
 
     if (isAppend) {
-      nearFoodList.value = [...nearFoodList.value, ...res.data.pois]
+      nearFoodList.value = [...nearFoodList.value, ...foodList]
     } else {
-      nearFoodList.value = res.data.pois
+      nearFoodList.value = foodList
     }
     let resCount = res.data.count || 0
 
-    if (resCount == 0 || resCount == res.data.pois.length) {
+    if (resCount == 0 || resCount == foodList.length) {
       count.value = 0
     } else {
       count.value = resCount

@@ -3,6 +3,9 @@ import { ref, watch } from 'vue'
 import userApi from '@/api/userApi.js'
 import bindApi from '@/api/bindApi.js'
 import { ElMessage } from 'element-plus'
+import stores from '@/stores/index.js'
+
+const useCircleStore = stores.useCircleStore()
 
 const props = defineProps({
   getAllCircle: {
@@ -59,6 +62,7 @@ const submitForm = () => {
       isIndeterminate.value = false
       setTimeout(() => {
         getAllCircle()
+        useCircleStore.getCircleList()
       }, 500)
     })
 }

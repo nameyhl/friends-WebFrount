@@ -18,5 +18,14 @@ class BindApi {
       params: data,
     })
   }
+
+  // 获取绑定的用户信息
+  getCircleUserList(data) {
+    return request({
+      url: `${CLASS_NAME}/getCircleUserList`,
+      method: 'get',
+      params: data,
+    })
+  }
 }
 export default new BindApi()

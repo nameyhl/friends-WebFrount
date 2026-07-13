@@ -15,7 +15,11 @@ const validHomeRoutes = ['home']
 
 circleStore.getCircleList(userStore.user?.id).catch((err) => {
   console.error(err)
-  router.push('/noCircle')
+  if (userStore.user?.isSuperAdmin) {
+    router.push('/circle')
+  } else {
+    router.push('/noCircle')
+  }
 })
 
 if (validHomeRoutes.includes(route.name)) {
