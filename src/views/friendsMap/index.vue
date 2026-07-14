@@ -104,9 +104,13 @@ const createMarkerContent = (data) => {
     extData: data,
     position: position,
     title: `${data.address}`,
-    content: `<img src="${darkMarker}" alt="marker" class="darkMarker markerImg" />
+    content: `
+              <div class="markerContent">
+                <img src="${darkMarker}" alt="marker" class="darkMarker markerImg" />
                 <div class="markerAddress">${data.address}</div>
+              </div>
              `,
+    offset: new window.AMap.Pixel(-50, -30),
   })
   const infoWindow = createInfoWindow(data)
 
@@ -150,6 +154,7 @@ const createLightMarker = (data) => {
     content: `<img src="${lightMarker}" alt="marker" class="lightMarker markerImg" />
                 <div class="markerAddress">${data.address}</div>
              `,
+    offset: new window.AMap.Pixel(-61, -30),
   })
 
   marker.on('click', () => {

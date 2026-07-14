@@ -73,23 +73,26 @@ watch(active, () => {
 </script>
 
 <template>
-  <div class="timeRecallBody flex-column fs-content">
-    <div class="timeRecallHeader">
-      <el-steps :active="active" finish-status="success">
-        <el-step
-          v-for="(item, index) in timeList"
-          :key="index"
-          @click="clickStep(index)"
-          :title="item"
-        />
-      </el-steps>
-    </div>
-    <div class="timeRecallContent flex-1" :class="{ 'fs-animation': isAnimation }">
-      <div v-for="(item, index) in imgList" :key="index">
-        <div class="timeRecallContentTitle">
-          {{ item.uploaderName }}在{{ item.address }}上传了{{ item.file.length }}张图片
+  <div class="flex-column fs-content">
+    <el-empty v-if="imgList.length === 0" description="暂无图片" />
+    <div v-else class="timeRecallBody">
+      <div class="timeRecallHeader">
+        <el-steps :active="active" finish-status="success">
+          <el-step
+            v-for="(item, index) in timeList"
+            :key="index"
+            @click="clickStep(index)"
+            :title="item"
+          />
+        </el-steps>
+      </div>
+      <div class="timeRecallContent flex-1" :class="{ 'fs-animation': isAnimation }">
+        <div v-for="(item, index) in imgList" :key="index">
+          <div class="timeRecallContentTitle">
+            {{ item.uploaderName }}在{{ item.address }}上传了{{ item.file.length }}张图片
+          </div>
+          <ImgList :imgItem="item" :showAddBtn="false" />
         </div>
-        <ImgList :imgItem="item" :showAddBtn="false" />
       </div>
     </div>
   </div>

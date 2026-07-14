@@ -1,7 +1,6 @@
 import axios from 'axios'
 import stores from '@/stores/index.js'
-import { useRouter } from 'vue-router'
-const router = useRouter()
+import router from '@/router/index.js'
 
 const getUserStore = () => {
   return stores.useUserStore()

@@ -35,8 +35,6 @@ const getNearFood = async (data, isAppend = false) => {
       },
     })
     let foodList = res.data.pois.map((item) => {
-      console.log(item)
-
       return {
         name: item.name,
         location: item.location,
@@ -44,7 +42,7 @@ const getNearFood = async (data, isAppend = false) => {
         rating: item.biz_ext?.rating,
         address: item?.address,
         recommendIndex: null,
-        photos: item?.photos || [],
+        photos: item?.photos ? JSON.stringify(item.photos) : [],
         tags: item?.atag || [],
       }
     })

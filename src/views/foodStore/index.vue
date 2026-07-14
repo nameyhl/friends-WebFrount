@@ -84,27 +84,33 @@ onUnmounted(() => {
 })
 </script>
 <template>
-  <div class="fs-content flex-column">
-    <div v-if="componentType === 'storeList'" class="food-header">
-      <div class="header-left" @click="scrollLeft">
-        <el-icon><ArrowLeft /></el-icon>
+  <div class="fs-content">
+    <el-empty v-if="circlMapList.length === 0" description="暂无未点亮地图" />
+    <div v-else class="storeContent flex-column">
+      <div v-if="componentType === 'storeList'" class="food-header">
+        <div class="header-left" @click="scrollLeft">
+          <el-icon><ArrowLeft /></el-icon>
+        </div>
+        <div class="header-center" ref="scrollContainer">
+          <el-segmented
+            v-model="circleMapId"
+            :options="circlMapList"
+            :props="props"
+            @change="tabChange"
+          />
+        </div>
+        <div class="header-right" @click="scrollRight">
+          <el-icon><ArrowRight /></el-icon>
+        </div>
       </div>
-      <div class="header-center" ref="scrollContainer">
-        <el-segmented
-          v-model="circleMapId"
-          :options="circlMapList"
-          :props="props"
-          @change="tabChange"
-        />
-      </div>
-      <div class="header-right" @click="scrollRight">
-        <el-icon><ArrowRight /></el-icon>
-      </div>
-    </div>
 
-    <StoreList v-if="componentType === 'storeList'" :storeList="storeStore.storeList" />
-    <AddStore v-if="componentType === 'addStore'" :currentCircleMap="storeStore.currentCircleMap" />
-    <StoreDetial v-if="componentType === 'storeDetail'" :storeDetail="storeStore.checkStore" />
+      <StoreList v-if="componentType === 'storeList'" :storeList="storeStore.storeList" />
+      <AddStore
+        v-if="componentType === 'addStore'"
+        :currentCircleMap="storeStore.currentCircleMap"
+      />
+      <StoreDetial v-if="componentType === 'storeDetail'" :storeDetail="storeStore.checkStore" />
+    </div>
   </div>
 </template>
 <style scoped lang="scss">
@@ -137,6 +143,7 @@ onUnmounted(() => {
 
 .storeContent {
   display: flex;
+  height: 100%;
   overflow: hidden;
 }
 </style>

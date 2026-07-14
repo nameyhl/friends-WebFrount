@@ -5,7 +5,10 @@ import stores from '@/stores/index.js'
 const storeStore = stores.useStoreStore()
 const storeDetail = computed(() => storeStore.checkStore)
 import bindApi from '@/api/bindApi'
+import storeApi from '@/api/store.js'
 const circleStore = stores.useCircleStore()
+const useStore = stores.useUserStore()
+import { ElMessage } from 'element-plus'
 
 const userList = ref([])
 // 获取绑定用户列表
@@ -51,13 +54,20 @@ const collectFormRef = ref(null)
 const submitForm = () => {
   collectFormRef.value.validate(async (valid) => {
     if (valid) {
-      console.log(collectForm.value)
+      console.log(storeStore.circleMapId)
       // 添加到收藏
       const data = {
         ...storeDetail.value,
         ...collectForm.value,
+        creatorId: useStore.user.id,
+        circleMapId: storeStore.currentCircleMap.id,
+        partner: collectForm.value.partner.join(','),
       }
       console.log(data)
+      storeApi.addCollect(data).then(() => {
+        ElMessage.success('添加成功')
+        closeDialog()
+      })
     }
   })
 }
@@ -134,7 +144,7 @@ const submitForm = () => {
       </div>
       <div class="detail-content-img">
         <img
-          v-for="item in storeDetail?.photos"
+          v-for="item in JSON.parse(storeDetail?.photos)"
           width="100%"
           :key="item.url"
           :src="item.url"
@@ -144,7 +154,7 @@ const submitForm = () => {
     </div>
   </div>
   <el-dialog v-model="collectDialog" @close="closeDialog" title="添加收藏">
-    <el-form :model="collectForm" :rules="collectRules" ref="collectFormRef">
+    <el-form :model="collectForm" :rules="collectRules" ref="collectFormRef" label-width="120px">
       <el-form-item label="推荐指数" prop="recommendIndex">
         <el-rate
           v-model="collectForm.recommendIndex"
@@ -153,7 +163,7 @@ const submitForm = () => {
         />
       </el-form-item>
       <el-form-item label="同行伙伴" prop="partner">
-        <el-select v-model="collectForm.partner" placeholder="请选择">
+        <el-select v-model="collectForm.partner" multiple placeholder="请选择">
           <el-option
             v-for="user in userList"
             :key="user.userId"
@@ -161,6 +171,9 @@ const submitForm = () => {
             :value="user.userId"
           />
         </el-select>
+      </el-form-item>
+      <el-form-item label="评价" prop="comment">
+        <el-input type="textarea" v-model="collectForm.comment" placeholder="请输入评价" />
       </el-form-item>
     </el-form>
     <template #footer>

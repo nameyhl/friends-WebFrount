@@ -18,7 +18,14 @@ getFileList()
 </script>
 <template>
   <div class="imgStoreBody fs-content">
-    <ImgItem v-for="item in fileListByMap" :key="item.id" :imgItem="item" :getFileList="getFileList" />
+    <el-empty v-if="fileListByMap.length === 0" description="暂无地图相册" />
+    <ImgItem
+      v-else
+      v-for="item in fileListByMap"
+      :key="item.id"
+      :imgItem="item"
+      :getFileList="getFileList"
+    />
   </div>
 </template>
 <style scoped lang="scss">

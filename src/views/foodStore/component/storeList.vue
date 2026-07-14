@@ -1,6 +1,7 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import StoreCard from '@/views/foodStore/component/storeCard.vue'
+import storeApi from '@/api/store.js'
 import stores from '@/stores'
 
 const storeStore = stores.useStoreStore()
@@ -17,16 +18,31 @@ const resetSearchForm = () => {
   searchFormRef.value.resetFields()
 }
 
-defineProps({
-  storeList: {
-    type: Array,
-    default: () => [],
-  },
-})
-
 const clickAddBtn = () => {
   storeStore.setStoreType('addStore')
 }
+
+const storeList = ref([])
+
+const getStoreList = () => {
+  storeApi
+    .getStoreList({
+      circleMapId: storeStore.currentCircleMap.id,
+    })
+    .then((res) => {
+      storeList.value = res.data
+    })
+}
+getStoreList()
+watch(
+  () => storeStore.currentCircleMap,
+  (newMap) => {
+    if (newMap.latitude && newMap.longitude) {
+      getStoreList()
+    }
+  },
+  { deep: true },
+)
 </script>
 <template>
   <div class="storeList flex-column">
@@ -58,6 +74,7 @@ const clickAddBtn = () => {
 <style scoped lang="scss">
 .storeList {
   height: 100%;
+  overflow: hidden;
 }
 .listHeader {
   height: 50px;
@@ -66,5 +83,6 @@ const clickAddBtn = () => {
 }
 .list-content {
   padding: 10px;
+  overflow: auto;
 }
 </style>

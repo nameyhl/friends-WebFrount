@@ -21,7 +21,13 @@ const handleClick = (store) => {
           <span>{{ item.name }}</span>
         </div>
       </template>
-      <img :src="item.photos[0]?.url" width="100%" height="200px" alt="" class="store-photo" />
+      <img
+        :src="JSON.parse(item.photos)[0]?.url"
+        width="100%"
+        height="200px"
+        alt=""
+        class="store-photo"
+      />
       <template #footer>
         <div class="card-footer">
           <span>{{ item.address }}</span>

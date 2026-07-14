@@ -126,10 +126,6 @@ body {
   cursor: pointer;
 }
 .markerImg {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -100%);
   width: 30px;
   height: 30px;
 }
@@ -172,11 +168,21 @@ body {
 .markerAddress {
   font-size: 14px;
   color: var(--el-text-color-secondary);
+  text-align: center;
   width: 100px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  transform: translateY(5px);
+}
+.markerContent {
+  width: 100px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.el-empty {
+  height: 100%;
+  width: 100%;
 }
 
 /* ========== 全局滚动条样式 ========== */
