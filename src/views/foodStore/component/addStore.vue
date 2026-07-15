@@ -38,7 +38,12 @@ const getNearFood = async (data, isAppend = false) => {
       return {
         name: item.name,
         location: item.location,
-        opentime: item.biz_ext?.opentime || item.biz_ext?.opentime2,
+        opentime:
+          item.biz_ext.open_time.length > 0
+            ? item.biz_ext.open_time.length
+            : item.biz_ext.opentime2.length > 0
+              ? item.biz_ext.opentime2
+              : null,
         rating: item.biz_ext?.rating,
         address: item?.address,
         recommendIndex: null,

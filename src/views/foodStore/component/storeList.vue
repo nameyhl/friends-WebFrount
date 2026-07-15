@@ -28,9 +28,12 @@ const getStoreList = () => {
   storeApi
     .getStoreList({
       circleMapId: storeStore.currentCircleMap.id,
+      page: 1,
+      size: 10,
     })
     .then((res) => {
       storeList.value = res.data
+      storeStore.setLightStoreList(res.data)
     })
 }
 getStoreList()

@@ -3,12 +3,15 @@ import { computed, ref } from 'vue'
 import { ArrowLeft } from '@element-plus/icons-vue'
 import stores from '@/stores/index.js'
 const storeStore = stores.useStoreStore()
-const storeDetail = computed(() => storeStore.checkStore)
 import bindApi from '@/api/bindApi'
 import storeApi from '@/api/store.js'
 const circleStore = stores.useCircleStore()
 const useStore = stores.useUserStore()
 import { ElMessage } from 'element-plus'
+import SmartTooltip from '@/components/SmartTooltip.vue'
+
+const storeDetail = computed(() => storeStore.checkStore)
+const isLightStore = computed(() => storeStore.isLightStore)
 
 const userList = ref([])
 // 获取绑定用户列表
@@ -23,6 +26,18 @@ const getBindUserList = () => {
 }
 const goBack = () => {
   storeStore.goBack()
+}
+
+const ratingList = ref([])
+// 获取用户推荐指数
+const getUserRating = async () => {
+  storeApi.getRecommendIndex(storeDetail.value.id).then((res) => {
+    ratingList.value = res.data
+  })
+}
+
+if (isLightStore) {
+  getUserRating()
 }
 
 const collectDialog = ref(false)
@@ -71,6 +86,32 @@ const submitForm = () => {
     }
   })
 }
+
+const ratignCount = ref(0)
+
+const ratingDialog = ref(false)
+
+const openRatingDialog = () => {
+  ratingDialog.value = true
+}
+
+const closeRadingDialg = () => {
+  ratingDialog.value = false
+  ratignCount.value = 0
+}
+
+const submitRating = () => {
+  console.log(ratignCount.value)
+  let data = {
+    userId: useStore.user.id,
+    rating: ratignCount.value,
+    storeId: storeDetail.value.id,
+  }
+  storeApi.addRating(data).then(() => {
+    ElMessage.success('添加成功')
+    closeRadingDialg()
+  })
+}
 </script>
 <template>
   <div class="store-detail flex-column">
@@ -85,7 +126,12 @@ const submitForm = () => {
         <span>{{ storeDetail?.name || '未设置' }}</span>
       </div>
       <div class="rightBox">
-        <el-button type="primary" style="float: right" @click="openDialog">添加收藏</el-button>
+        <el-button v-if="!isLightStore" type="primary" style="float: right" @click="openDialog"
+          >添加收藏</el-button
+        >
+        <el-button v-else type="primary" style="float: right" @click="openRatingDialog"
+          >店铺打分</el-button
+        >
       </div>
     </div>
     <div class="detail-content flex-1">
@@ -95,7 +141,9 @@ const submitForm = () => {
             <span>营业时间：</span>
           </el-col>
           <el-col class="value" :span="6">
-            <span>{{ storeDetail?.opentime || '未设置' }}</span>
+            <SmartTooltip :content="storeDetail?.opentime || '未设置'">
+              <span>{{ storeDetail?.opentime || '未设置' }}</span>
+            </SmartTooltip>
           </el-col>
           <el-col class="label" :span="6">
             <span>评分：</span>
@@ -116,7 +164,9 @@ const submitForm = () => {
             <span>地址：</span>
           </el-col>
           <el-col class="value" :span="6">
-            <span>{{ storeDetail?.address || '未设置' }}</span>
+            <SmartTooltip :content="storeDetail?.address || '未设置'">
+              <span>{{ storeDetail?.address || '未设置' }}</span>
+            </SmartTooltip>
           </el-col>
           <el-col class="label" :span="6">
             <span>推荐指数：</span>
@@ -130,7 +180,7 @@ const submitForm = () => {
             <span>标签：</span>
           </el-col>
           <el-col class="value" :span="18">
-            <div>
+            <div v-if="storeDetail?.tags.length > 0">
               <el-tag
                 style="margin-right: 5px"
                 v-for="item in storeDetail?.tags.split(',')"
@@ -139,8 +189,39 @@ const submitForm = () => {
                 >{{ item }}</el-tag
               >
             </div>
+            <div v-else>
+              <el-tag style="margin-right: 5px" :key="item" type="primary">暂无标签</el-tag>
+            </div>
           </el-col>
         </el-row>
+        <el-row v-if="isLightStore" class="fs-row">
+          <el-col class="label" :span="6">
+            <span>评价：</span>
+          </el-col>
+          <el-col class="value" :span="18">
+            <SmartTooltip :content="storeDetail?.comment || '未设置'">
+              <span>{{ storeDetail?.comment || '未设置' }}</span>
+            </SmartTooltip>
+          </el-col>
+        </el-row>
+      </div>
+      <div class="detail-content-rating">
+        <div v-for="item in ratingList" :key="item.id" class="rating-item">
+          <div class="username">
+            {{ item?.nickname || item.username }}
+          </div>
+          <div class="rating">
+            <el-rate
+              v-if="item.rating"
+              v-model="item.rating"
+              disabled
+              show-score
+              text-color="#ff9900"
+              score-template="{value}"
+            />
+            <span v-else>未评分</span>
+          </div>
+        </div>
       </div>
       <div class="detail-content-img">
         <img
@@ -179,6 +260,13 @@ const submitForm = () => {
     <template #footer>
       <el-button @click="closeDialog">取消</el-button>
       <el-button type="primary" @click="submitForm">确定</el-button>
+    </template>
+  </el-dialog>
+  <el-dialog width="300px" v-model="ratingDialog" @close="closeRadingDialg" title="打分">
+    <el-rate v-model="ratignCount" text-color="#ff9900" score-template="{value}" />
+    <template #footer>
+      <el-button @click="closeRadingDialg">取消</el-button>
+      <el-button type="primary" @click="submitRating">确定</el-button>
     </template>
   </el-dialog>
 </template>
@@ -243,5 +331,29 @@ const submitForm = () => {
 .detail-content-img {
   width: 80%;
   margin: 0 auto;
+}
+.detail-content-rating {
+  width: 80%;
+  margin: 20px auto;
+}
+.rating-item {
+  border-bottom: 1px solid #ccc;
+  border-left: 1px solid #ccc;
+  height: 40px;
+  line-height: 40px;
+  border-right: 1px solid #ccc;
+  display: grid;
+  grid-template-columns: 3fr 13fr;
+  &:first-child {
+    border-top: 1px solid #ccc;
+  }
+}
+.username {
+  border-right: 1px solid #ccc;
+  text-align: center;
+  font-weight: 500;
+}
+.rating {
+  padding-left: 20px;
 }
 </style>
