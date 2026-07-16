@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
+import storeApi from '@/api/store.js'
 
 const useStoreStore = defineStore('store', () => {
   const storeList = ref([])
@@ -11,14 +12,22 @@ const useStoreStore = defineStore('store', () => {
   const lightLoction = ref([])
   const isLightStore = ref(false)
 
-  const setCheckStore = (store) => {
+  const setCheckStore = (store, refersh = false) => {
     if (lightLoction.value.includes(store.location)) {
       isLightStore.value = true
-      checkStore.value = lightStoreList.value.find((item) => item.location == store.location)
+
+      if (refersh) {
+        const index = lightStoreList.value.findIndex((item) => item.location == store.location)
+        if (index !== -1) {
+          lightStoreList.value[index] = { ...lightStoreList.value[index], ...store }
+        }
+        checkStore.value = { ...checkStore.value, ...store }
+      } else {
+        console.log(refersh)
+        checkStore.value = lightStoreList.value.find((item) => item.location == store.location)
+      }
     } else {
       isLightStore.value = false
-      console.log(store)
-
       checkStore.value = store
     }
   }
@@ -49,6 +58,21 @@ const useStoreStore = defineStore('store', () => {
     lightStoreList.value = list
   }
 
+  const refreshStoreList = () => {
+    console.log(111)
+
+    storeApi
+      .getStoreList({
+        circleMapId: currentCircleMap.value.id,
+        page: 1,
+        size: 10,
+      })
+      .then((res) => {
+        storeList.value = res.data
+        setLightStoreList(res.data)
+      })
+  }
+
   return {
     checkStore,
     setCheckStore,
@@ -63,6 +87,7 @@ const useStoreStore = defineStore('store', () => {
     currentCircleMap,
     setCurrentCircleMap,
     isLightStore,
+    refreshStoreList,
   }
 })
 

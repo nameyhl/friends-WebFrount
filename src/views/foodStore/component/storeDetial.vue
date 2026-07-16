@@ -101,14 +101,25 @@ const closeRadingDialg = () => {
 }
 
 const submitRating = () => {
-  console.log(ratignCount.value)
   let data = {
     userId: useStore.user.id,
     rating: ratignCount.value,
     storeId: storeDetail.value.id,
   }
-  storeApi.addRating(data).then(() => {
+  storeApi.addRating(data).then((res) => {
     ElMessage.success('添加成功')
+    let list = ratingList.value
+    list.forEach((item) => {
+      if (item.userId == useStore.user.id) {
+        item.rating = ratignCount.value
+      }
+    })
+    ratingList.value = list
+
+    // 更新storeList
+    storeStore.refreshStoreList()
+    // 更新store
+    storeStore.setCheckStore(res.data, true)
     closeRadingDialg()
   })
 }
