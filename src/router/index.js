@@ -25,6 +25,12 @@ const homeRoutes = [
     pathName: '吃什么呢',
     component: () => import('@/views/foodStore/index.vue'),
   },
+  {
+    path: '/chatHome',
+    name: 'chatHome',
+    pathName: '聊天室',
+    component: () => import('@/views/chatHome/index.vue'),
+  },
 ]
 
 const routes = [
