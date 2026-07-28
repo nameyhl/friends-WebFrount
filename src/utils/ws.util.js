@@ -14,7 +14,7 @@ class ChatClient {
     console.log('连接websocket服务器' + this.circleId, this.token)
 
     return new Promise((resolve, reject) => {
-      const url = `ws://localhost:3000/${this.circleId}?token=${this.token}`
+      const url = `ws://localhost:3001/${this.circleId}?token=${this.token}`
       this.ws = new WebSocket(url)
 
       this.ws.onopen = () => {
@@ -36,7 +36,7 @@ class ChatClient {
             if (this.onSystem) this.onSystem(data)
             break
           case 'userList':
-            if (this.onUserList) this.onUserList(data)
+            if (this.onUserList) this.onUserList(data.users)
             break
           case 'error':
             if (this.onError) this.onError(data)
