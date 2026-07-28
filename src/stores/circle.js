@@ -19,7 +19,14 @@ const useCircleStore = defineStore(
               return
             }
             circleList.value = res.data
-            checkedCircle.value = circleList.value[0]
+            let checkedCircleId = checkedCircle.value?.id || null
+            let circleIds = circleList.value.map((item) => {
+              return item.id
+            })
+            // 当localstorage中没有checkedCircle，或者选中的圈子不在circleList.value中时，默认选中第一个圈子
+            if(!checkedCircleId || !circleIds.includes(checkedCircleId)){
+              checkedCircle.value = circleList.value[0]
+            }
             resolve(res.data)
           })
           .catch((err) => {

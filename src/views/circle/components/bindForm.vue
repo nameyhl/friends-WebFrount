@@ -5,6 +5,7 @@ import bindApi from '@/api/bindApi.js'
 import { ElMessage } from 'element-plus'
 import stores from '@/stores/index.js'
 
+const userStore = stores.useUserStore()
 const circleStore = stores.useCircleStore()
 
 const props = defineProps({

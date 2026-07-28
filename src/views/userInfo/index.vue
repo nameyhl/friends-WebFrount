@@ -7,9 +7,24 @@ import fsTable from '@/components/fsTable/index.vue'
 import stores from '@/stores/index.js'
 import userApi from '@/api/userApi.js'
 import { formatDate } from '@/utils/dayjs.js'
+import bindApi from '@/api/bindApi.js'
 
 const userStore = stores.useUserStore()
 const circleStore = stores.useCircleStore()
+
+
+// 是否处在编辑状态
+const isEdit = ref(true)
+
+// 重置表单
+const resetForm = () => {
+  isEdit.value = true
+}
+
+// 切换编辑状态
+const toEdit = () => {
+  isEdit.value = false
+}
 
 const formRef = ref(null)
 
@@ -41,10 +56,10 @@ const rules = {
 
 const imageUrl = ref('')
 
-const handleAvatarSuccess = (response) => {
-  if (response.data) {
-    imageUrl.value = response.data
-    form.value.avatar = response.data
+const handleAvatarSuccess = (res) => {
+  if(res.code === 200){
+    refreshUserInfo(res.data)
+    ElMessage.success('更换头像成功')
   }
 }
 
@@ -68,13 +83,29 @@ const submitForm = () => {
         id: userStore.user.id,
         ...form.value,
       }
+      if(userStore.user.password == data.password){
+        delete data.password
+      }
+
       userApi.updateUser(data).then((res) => {
         if (res.code === 200) {
           ElMessage.success('更新成功')
+          refreshUserInfo(res.data)
         }
       })
     }
   })
+}
+
+const refreshUserInfo = (data) => {
+  // 修改store信息
+  userStore.login(
+    {
+      ...userStore.user,
+      ...data,
+    }
+  )
+  initUserInfo()
 }
 
 const initUserInfo = () => {
@@ -96,6 +127,19 @@ const initUserInfo = () => {
 onMounted(() => {
   initUserInfo()
 })
+
+const getOutCircle = (row) => {
+  console.log(row);
+  bindApi.unBindUser(
+    row.id
+  ).then((res) => {
+    if (res.code === 200) {
+      ElMessage.success('解绑成功')
+      // 重新获取圈子
+      circleStore.getCircleList(userStore.user.id)
+    }
+  })
+}
 
 const columns = ref([
   {
@@ -140,22 +184,12 @@ const columns = ref([
               type: 'danger',
               size: 'small',
               onClick: () => {
-                sureDeleteCircle(row)
+                getOutCircle(row)
               },
             },
-            '删除',
+            '退出',
           ),
-          h(
-            ElButton,
-            {
-              type: 'info',
-              size: 'small',
-              onClick: () => {
-                openBindUserDialog(row)
-              },
-            },
-            '加入用户',
-          ),
+         
         ],
       )
     },
@@ -176,31 +210,36 @@ const columns = ref([
             :on-success="handleAvatarSuccess"
             :before-upload="beforeAvatarUpload"
             accept="image/jpeg, image/png"
+            :disabled="isEdit"
             action="/api/user/uploadAvatar"
-            :headers="{ Authorization: 'Bearer ' + userStore.user.token }"
+            :headers="{ Authorization: 'Bearer ' + userStore.user?.token }"
           >
             <img v-if="imageUrl" :src="imageUrl" class="avatar" />
             <el-icon v-else class="avatar-uploader-icon"><Plus /></el-icon>
           </el-upload>
         </el-form-item>
         <el-form-item label="用户名" prop="username">
-          <el-input v-model="form.username" placeholder="请输入用户名" />
+          <el-input :disabled="isEdit" v-model="form.username" placeholder="请输入用户名" />
         </el-form-item>
         <el-form-item label="密码" prop="password">
-          <el-input type="password" v-model="form.password" placeholder="请输入密码" />
+          <el-input :disabled="isEdit" type="password" v-model="form.password" placeholder="请输入密码" />
         </el-form-item>
         <el-form-item label="昵称" prop="nickname">
-          <el-input v-model="form.nickname" placeholder="请输入昵称" />
+          <el-input :disabled="isEdit" v-model="form.nickname" placeholder="请输入昵称" />
         </el-form-item>
         <el-form-item label="邮箱" prop="email">
-          <el-input v-model="form.email" placeholder="请输入邮箱" />
+          <el-input :disabled="isEdit" v-model="form.email" placeholder="请输入邮箱" />
         </el-form-item>
         <el-form-item label="手机号" prop="phone">
-          <el-input v-model="form.phone" placeholder="请输入手机号" />
+          <el-input :disabled="isEdit" v-model="form.phone" placeholder="请输入手机号" />
         </el-form-item>
-        <el-form-item>
+        <div v-if="!isEdit" class="footerBtn">
+          <el-button type="info" @click="resetForm">取消</el-button>
           <el-button type="primary" @click="submitForm">提交</el-button>
-        </el-form-item>
+        </div>
+        <div v-else class="footerBtn">
+          <el-button type="primary" @click="toEdit">修改</el-button>
+        </div>
       </el-form>
       <div class="fsTable-wrapper">
         <fsTable :data="circleStore.circleList" :columns="columns" />
@@ -260,6 +299,12 @@ const columns = ref([
   height: 80px;
   display: block;
   object-fit: cover;
+}
+
+.footerBtn {
+  display: flex;
+  justify-content: center;
+
 }
 
 .avatar-uploader-icon {

@@ -27,5 +27,13 @@ class BindApi {
       params: data,
     })
   }
+  
+  // 用户解绑
+  unBindUser(id) {
+    return request({
+      url: `${CLASS_NAME}/unbind/${id}`,
+      method: 'delete',
+    })
+  }
 }
 export default new BindApi()
