@@ -2,7 +2,7 @@
 import { RouterView, useRoute } from 'vue-router'
 import CircleItem from '@/views/home/components/circleItem.vue'
 import SiderMenu from '@/components/siderMenu/index.vue'
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import stores from '@/stores'
 import { useRouter } from 'vue-router'
 const router = useRouter()
@@ -10,6 +10,8 @@ const router = useRouter()
 const userStore = stores.useUserStore()
 const circleStore = stores.useCircleStore()
 const route = useRoute()
+
+//
 
 const validHomeRoutes = ['home']
 
@@ -29,15 +31,12 @@ if (validHomeRoutes.includes(route.name)) {
   router.push('/friendsMap')
 }
 
-const routeName = ref(route.name)
+const showLeftMenu = computed(() => {
+  console.log(route.name)
 
-// 监听当前路由变化
-watch(
-  () => route.name,
-  (newVal) => {
-    routeName.value = newVal
-  },
-)
+  return route.name !== 'userInfo' && route.name !== 'friendsMap'
+})
+
 const circleOpen = ref(false)
 // 点击圈子
 const handleCircleClick = () => {
@@ -59,7 +58,7 @@ const handleLogout = () => {
   router.push('/login')
 }
 const handleUserInfo = () => {
-  console.log(userStore.user)
+  router.push('/userInfo')
 }
 const itemList = [
   {
@@ -102,7 +101,7 @@ const itemList = [
       </el-row>
     </el-header>
     <el-container class="fd-body-container">
-      <el-sider v-if="routeName !== 'friendsMap'" class="fd-sider">
+      <el-sider v-if="showLeftMenu" class="fd-sider">
         <SiderMenu />
       </el-sider>
       <el-main class="fd-main">

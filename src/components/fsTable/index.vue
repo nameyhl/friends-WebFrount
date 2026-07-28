@@ -29,8 +29,8 @@ const tableHeight = computed(() => {
   return '100%'
 })
 
-let page = ref(Number(pagination.value.page))
-let size = ref(Number(pagination.value.size))
+let page = ref(Number(pagination.value?.page))
+let size = ref(Number(pagination.value?.size))
 
 // 过滤掉序号列，其他列正常处理
 const otherColumns = computed(() => {
@@ -73,6 +73,7 @@ const otherColumns = computed(() => {
     </template>
   </el-table>
   <el-pagination
+    v-if="pagination"
     size="small"
     background
     layout="total, sizes, prev, pager, next"

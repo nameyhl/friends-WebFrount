@@ -4,32 +4,44 @@ const homeRoutes = [
   {
     path: '/friendsMap',
     name: 'friendsMap',
+    showMenu: true,
     pathName: '好友地图',
     component: () => import('@/views/friendsMap/index.vue'),
   },
   {
     path: '/imgStore',
     name: 'imgStore',
+    showMenu: true,
     pathName: '好友相册',
     component: () => import('@/views/imgStore/index.vue'),
   },
   {
     path: '/timeRecall',
     name: 'timeRecall',
+    showMenu: true,
     pathName: '时间回忆',
     component: () => import('@/views/timeRecall/index.vue'),
   },
   {
     path: '/foodStore',
     name: 'foodStore',
+    showMenu: true,
     pathName: '吃什么呢',
     component: () => import('@/views/foodStore/index.vue'),
   },
   {
     path: '/chatHome',
     name: 'chatHome',
+    showMenu: true,
     pathName: '聊天室',
     component: () => import('@/views/chatHome/index.vue'),
+  },
+  {
+    path: '/userInfo',
+    name: 'userInfo',
+    pathName: '个人信息',
+    showMenu: false,
+    component: () => import('@/views/userInfo/index.vue'),
   },
 ]
 
@@ -44,6 +56,7 @@ const routes = [
     pathName: '暂无圈子',
     component: () => import('@/views/noCircle/index.vue'),
   },
+
   {
     path: '/home',
     name: 'home',

@@ -12,10 +12,15 @@ const isSuperAdmin = userStore.isSuperAdmin
 if (isSuperAdmin && homeRoutes.find((item) => item.name === 'circle') === undefined) {
   homeRoutes.push({
     name: 'circle',
+    showMenu: true,
     pathName: '老友圈',
     path: '/circle',
   })
 }
+
+const menuList = computed(() => {
+  return homeRoutes.filter((item) => item.showMenu)
+})
 
 // 根据当前路由判断选中哪个目录
 const activeIndex = computed(() => {
@@ -26,7 +31,7 @@ const activeIndex = computed(() => {
 
 <template>
   <el-menu class="fd-menu" :default-active="activeIndex" router>
-    <el-menu-item v-for="item in homeRoutes" :key="item.name" :index="item.name">{{
+    <el-menu-item v-for="item in menuList" :key="item.name" :index="item.name">{{
       item.pathName
     }}</el-menu-item>
   </el-menu>

@@ -25,6 +25,14 @@ class UserApi {
       method: 'get',
     })
   }
+  // 更新用户信息
+  updateUser(data) {
+    return request({
+      url: `${CLASS_NAME}/updateUser`,
+      method: 'put',
+      data,
+    })
+  }
 }
 
 export default new UserApi()
