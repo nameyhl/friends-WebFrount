@@ -14,8 +14,12 @@ const route = useRoute()
 //
 
 const validHomeRoutes = ['home']
+const pageLoading = ref(true)
 
-circleStore.getCircleList(userStore.user?.id).catch((err) => {
+circleStore.getCircleList(userStore.user?.id).then(() => {
+  pageLoading.value = false
+}).catch((err) => {
+  pageLoading.value = false
   if (err.code === 401) {
     router.push('/login')
   } else {
@@ -72,7 +76,7 @@ const itemList = [
 ]
 </script>
 <template>
-  <el-container class="fs-container flex-column">
+  <el-container class="fs-container flex-column" v-loading="pageLoading">
     <el-header class="fd-header">
       <el-row>
         <el-col class="header-left" :span="8">

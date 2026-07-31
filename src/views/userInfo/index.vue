@@ -12,9 +12,10 @@ import bindApi from '@/api/bindApi.js'
 const userStore = stores.useUserStore()
 const circleStore = stores.useCircleStore()
 
-
 // 是否处在编辑状态
 const isEdit = ref(true)
+const submitLoading = ref(false)
+const unbindLoading = ref(false)
 
 // 重置表单
 const resetForm = () => {
@@ -40,24 +41,14 @@ const rules = {
   username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
   password: [{ required: true, message: '请输入密码', trigger: 'blur' }],
   nickname: [{ required: true, message: '请输入昵称', trigger: 'blur' }],
-  email: [
-    { required: true, message: '请输入邮箱', trigger: 'blur' },
-    // { type: 'email', message: '请输入正确的邮箱格式', trigger: ['blur', 'change'] },
-  ],
-  phone: [
-    { required: true, message: '请输入手机号', trigger: 'blur' },
-    // {
-    //   pattern: /^1[3-9]\d{9}$/,
-    //   message: '请输入正确的手机号格式',
-    //   trigger: ['blur', 'change'],
-    // },
-  ],
+  email: [{ required: true, message: '请输入邮箱', trigger: 'blur' }],
+  phone: [{ required: true, message: '请输入手机号', trigger: 'blur' }],
 }
 
 const imageUrl = ref('')
 
 const handleAvatarSuccess = (res) => {
-  if(res.code === 200){
+  if (res.code === 200) {
     refreshUserInfo(res.data)
     ElMessage.success('更换头像成功')
   }
@@ -76,35 +67,37 @@ const beforeAvatarUpload = (file) => {
   return isJPG && isLt2M
 }
 
-const submitForm = () => {
-  formRef.value.validate((valid) => {
-    if (valid) {
-      let data = {
-        id: userStore.user.id,
-        ...form.value,
-      }
-      if(userStore.user.password == data.password){
-        delete data.password
-      }
-
-      userApi.updateUser(data).then((res) => {
-        if (res.code === 200) {
-          ElMessage.success('更新成功')
-          refreshUserInfo(res.data)
-        }
-      })
+const submitForm = async () => {
+  const valid = await formRef.value.validate().catch(() => false)
+  if (!valid) return
+  submitLoading.value = true
+  try {
+    let data = {
+      id: userStore.user.id,
+      ...form.value,
     }
-  })
+    if (userStore.user.password == data.password) {
+      delete data.password
+    }
+
+    const res = await userApi.updateUser(data)
+    if (res.code === 200) {
+      ElMessage.success('更新成功')
+      refreshUserInfo(res.data)
+    }
+  } catch (err) {
+    ElMessage.error(err.message || '更新失败')
+  } finally {
+    submitLoading.value = false
+  }
 }
 
 const refreshUserInfo = (data) => {
   // 修改store信息
-  userStore.login(
-    {
-      ...userStore.user,
-      ...data,
-    }
-  )
+  userStore.login({
+    ...userStore.user,
+    ...data,
+  })
   initUserInfo()
 }
 
@@ -128,17 +121,20 @@ onMounted(() => {
   initUserInfo()
 })
 
-const getOutCircle = (row) => {
-  console.log(row);
-  bindApi.unBindUser(
-    row.id
-  ).then((res) => {
+const getOutCircle = async (row) => {
+  unbindLoading.value = true
+  try {
+    const res = await bindApi.unBindUser(row.id)
     if (res.code === 200) {
       ElMessage.success('解绑成功')
       // 重新获取圈子
-      circleStore.getCircleList(userStore.user.id)
+      await circleStore.getCircleList(userStore.user.id)
     }
-  })
+  } catch (err) {
+    ElMessage.error(err.message || '解绑失败')
+  } finally {
+    unbindLoading.value = false
+  }
 }
 
 const columns = ref([
@@ -183,13 +179,13 @@ const columns = ref([
             {
               type: 'danger',
               size: 'small',
+              loading: unbindLoading.value,
               onClick: () => {
                 getOutCircle(row)
               },
             },
             '退出',
           ),
-         
         ],
       )
     },
@@ -222,7 +218,12 @@ const columns = ref([
           <el-input :disabled="isEdit" v-model="form.username" placeholder="请输入用户名" />
         </el-form-item>
         <el-form-item label="密码" prop="password">
-          <el-input :disabled="isEdit" type="password" v-model="form.password" placeholder="请输入密码" />
+          <el-input
+            :disabled="isEdit"
+            type="password"
+            v-model="form.password"
+            placeholder="请输入密码"
+          />
         </el-form-item>
         <el-form-item label="昵称" prop="nickname">
           <el-input :disabled="isEdit" v-model="form.nickname" placeholder="请输入昵称" />
@@ -235,7 +236,7 @@ const columns = ref([
         </el-form-item>
         <div v-if="!isEdit" class="footerBtn">
           <el-button type="info" @click="resetForm">取消</el-button>
-          <el-button type="primary" @click="submitForm">提交</el-button>
+          <el-button type="primary" :loading="submitLoading" @click="submitForm">提交</el-button>
         </div>
         <div v-else class="footerBtn">
           <el-button type="primary" @click="toEdit">修改</el-button>
@@ -304,7 +305,6 @@ const columns = ref([
 .footerBtn {
   display: flex;
   justify-content: center;
-
 }
 
 .avatar-uploader-icon {

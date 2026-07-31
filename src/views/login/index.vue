@@ -19,23 +19,20 @@ const rules = ref({
 })
 import { ElMessage } from 'element-plus'
 import userApi from '@/api/userApi'
-const submitForm = () => {
-  formRef.value.validate((valid) => {
-    if (valid) {
-      userApi
-        .login(form.value)
-        .then((res) => {
-          console.log(res)
-          userStore.login(res.data)
-          router.push('/')
-        })
-        .catch((err) => {
-          ElMessage.error(err.message)
-        })
-    } else {
-      console.log('登录失败')
-    }
-  })
+const loginLoading = ref(false)
+const submitForm = async () => {
+  const valid = await formRef.value.validate().catch(() => false)
+  if (!valid) return
+  loginLoading.value = true
+  try {
+    const res = await userApi.login(form.value)
+    userStore.login(res.data)
+    router.push('/')
+  } catch (err) {
+    ElMessage.error(err.message || '登录失败')
+  } finally {
+    loginLoading.value = false
+  }
 }
 
 onMounted(() => {
@@ -187,7 +184,7 @@ onUnmounted(() => {
             </el-row>
           </el-form-item>
           <div class="flex-1">
-            <el-button type="primary" @click="submitForm" style="width: 50%">登录</el-button>
+            <el-button type="primary" :loading="loginLoading" @click="submitForm" style="width: 50%">登录</el-button>
           </div>
         </el-form>
       </div>

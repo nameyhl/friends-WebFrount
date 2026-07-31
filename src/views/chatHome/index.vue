@@ -25,6 +25,7 @@ const onlineUsers = ref([])
 // 状态控制
 const isAtBottom = ref(true) // 是否在底部
 const showBackToBottom = ref(false) // 是否显示回到底部按钮
+const initLoading = ref(true) // 初始化加载中
 let isUserScrolling = false // 用户是否正在手动滚动
 let scrollTimer = null // 滚动计时器
 let resizeObserver = null
@@ -173,33 +174,37 @@ watch(
 
 // ============ 生命周期 ============
 onMounted(async () => {
-  await initDB()
-  initWs()
+  try {
+    await initDB()
+    initWs()
 
-  const messages = await dbUtil.getAll()
-  messageList.value = messages
+    const messages = await dbUtil.getAll()
+    messageList.value = messages
 
-  await nextTick()
+    await nextTick()
 
-  const el = messageContent.value
-  if (el) {
-    // 添加滚动监听
-    el.addEventListener('scroll', handleScroll)
-
-    // 设置 ResizeObserver
-    setupResizeObserver()
-  }
-
-  // 初次滚动到底部
-  scrollToBottom(false)
-
-  // 延迟一帧后更新底部状态
-  requestAnimationFrame(() => {
+    const el = messageContent.value
     if (el) {
-      isAtBottom.value = checkIsAtBottom(el)
-      showBackToBottom.value = !isAtBottom.value
+      // 添加滚动监听
+      el.addEventListener('scroll', handleScroll)
+
+      // 设置 ResizeObserver
+      setupResizeObserver()
     }
-  })
+
+    // 初次滚动到底部
+    scrollToBottom(false)
+
+    // 延迟一帧后更新底部状态
+    requestAnimationFrame(() => {
+      if (el) {
+        isAtBottom.value = checkIsAtBottom(el)
+        showBackToBottom.value = !isAtBottom.value
+      }
+    })
+  } finally {
+    initLoading.value = false
+  }
 })
 
 onBeforeUnmount(() => {
@@ -225,7 +230,7 @@ const openDrawer = () => {
   <div class="fs-content fs-chatHome">
     <el-splitter layout="vertical">
       <el-splitter-panel>
-        <div class="messageListWrapper">
+        <div class="messageListWrapper" v-loading="initLoading">
           <div class="messageListContent" ref="messageContent">
             <div
               v-for="item in messageList"

@@ -38,7 +38,7 @@ const props = {
   value: 'id',
 }
 const circleMapId = ref('')
-const isLoading = ref(false)
+const isLoading = ref(true)
 
 const getCircleMap = async () => {
   isLoading.value = true
@@ -84,9 +84,9 @@ onUnmounted(() => {
 })
 </script>
 <template>
-  <div class="fs-content">
-    <el-empty v-if="circlMapList.length === 0" description="暂无未点亮地图" />
-    <div v-else class="storeContent flex-column">
+  <div class="fs-content" v-loading="isLoading">
+    <el-empty v-if="!isLoading && circlMapList.length === 0" description="暂无未点亮地图" />
+    <div v-else-if="circlMapList.length > 0" class="storeContent flex-column">
       <div v-if="componentType === 'storeList'" class="food-header">
         <div class="header-left" @click="scrollLeft">
           <el-icon><ArrowLeft /></el-icon>

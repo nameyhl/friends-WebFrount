@@ -23,18 +23,23 @@ const clickAddBtn = () => {
 }
 
 const storeList = ref([])
+const isLoading = ref(true)
 
-const getStoreList = () => {
-  storeApi
-    .getStoreList({
+const getStoreList = async () => {
+  isLoading.value = true
+  try {
+    const res = await storeApi.getStoreList({
       circleMapId: storeStore.currentCircleMap.id,
       page: 1,
       size: 10,
     })
-    .then((res) => {
-      storeList.value = res.data
-      storeStore.setLightStoreList(res.data)
-    })
+    storeList.value = res.data
+    storeStore.setLightStoreList(res.data)
+  } catch (err) {
+    console.error('获取店铺列表失败:', err)
+  } finally {
+    isLoading.value = false
+  }
 }
 getStoreList()
 watch(
@@ -48,7 +53,7 @@ watch(
 )
 </script>
 <template>
-  <div class="storeList flex-column">
+  <div class="storeList flex-column" v-loading="isLoading">
     <div class="listHeader">
       <el-row gutter="24">
         <el-col :span="12">

@@ -6,21 +6,26 @@ const circleStore = stores.useCircleStore()
 import ImgItem from './components/imgItem.vue'
 
 const fileListByMap = ref([])
-// 获取地图相册
-const getFileList = () => {
-  console.log('获取到消息')
-  fileApi.getFileList(circleStore.checkedCircle.circleId).then((res) => {
-    console.log(res)
+const isLoading = ref(true)
+
+const getFileList = async () => {
+  isLoading.value = true
+  try {
+    const res = await fileApi.getFileList(circleStore.checkedCircle.circleId)
     fileListByMap.value = res.data || []
-  })
+  } catch (err) {
+    console.error('获取相册失败:', err)
+  } finally {
+    isLoading.value = false
+  }
 }
 getFileList()
 </script>
 <template>
-  <div class="imgStoreBody fs-content">
-    <el-empty v-if="fileListByMap.length === 0" description="暂无地图相册" />
+  <div class="imgStoreBody fs-content" v-loading="isLoading">
+    <el-empty v-if="!isLoading && fileListByMap.length === 0" description="暂无地图相册" />
     <ImgItem
-      v-else
+      v-else-if="fileListByMap.length > 0"
       v-for="item in fileListByMap"
       :key="item.id"
       :imgItem="item"

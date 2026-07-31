@@ -11,6 +11,7 @@ const userStore = stores.useUserStore()
 const circleStore = stores.useCircleStore()
 
 let mapAddressList = ref([])
+const mapLoading = ref(true)
 const getCircleMap = async () => {
   const res = await circleMapApi.getCircleMap(circleStore.checkedCircle.circleId)
   mapAddressList.value = res.data
@@ -40,6 +41,7 @@ const loadAmap = () => {
 
 // 初始化地图
 const initMap = async () => {
+  mapLoading.value = true
   try {
     await loadAmap()
 
@@ -59,6 +61,8 @@ const initMap = async () => {
     addMarkers()
   } catch (error) {
     console.error('地图初始化失败:', error)
+  } finally {
+    mapLoading.value = false
   }
 }
 
@@ -348,7 +352,7 @@ watch(
 )
 </script>
 <template>
-  <div class="fs-container">
+  <div class="fs-container" v-loading="mapLoading">
     <div class="fd-map" ref="mapContainer"></div>
     <div class="topBtnBox">
       <div class="topBtn" v-if="!isUnlock" @click="toImgStore">相册</div>
