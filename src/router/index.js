@@ -37,6 +37,13 @@ const homeRoutes = [
     component: () => import('@/views/chatHome/index.vue'),
   },
   {
+    path: '/aiHome',
+    name: 'aiHome',
+    showMenu: true,
+    pathName: '智能助手',
+    component: () => import('@/views/aiHome/index.vue'),
+  },
+  {
     path: '/userInfo',
     name: 'userInfo',
     pathName: '个人信息',
