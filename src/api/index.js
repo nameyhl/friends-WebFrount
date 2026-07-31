@@ -37,7 +37,7 @@ service.interceptors.response.use(
     return data
   },
   (error) => {
-    let errorData = error.response.data
+    let errorData = error.response?.data || {}
     if (errorData.code === 401) {
       const userStore = getUserStore()
       const circleStore = getCircleStore()

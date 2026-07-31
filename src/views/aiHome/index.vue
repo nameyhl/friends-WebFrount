@@ -215,7 +215,7 @@ onMounted(() => {
           :rows="4"
           placeholder="请输入问题 (Ctrl+Enter 发送)"
           :disabled="sendLoading"
-          @keyup.enter.ctrl="callAi()"
+          @keyup.enter="callAi()"
         />
         <el-button class="aiSendBtn" type="primary" @click="callAi()" :loading="sendLoading">
           发送
