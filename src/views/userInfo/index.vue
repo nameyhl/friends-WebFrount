@@ -12,6 +12,8 @@ import bindApi from '@/api/bindApi.js'
 const userStore = stores.useUserStore()
 const circleStore = stores.useCircleStore()
 
+const autoStyle = ['酸', '甜', '苦', '辣']
+
 // 是否处在编辑状态
 const isEdit = ref(true)
 const submitLoading = ref(false)
@@ -233,6 +235,18 @@ const columns = ref([
         </el-form-item>
         <el-form-item label="手机号" prop="phone">
           <el-input :disabled="isEdit" v-model="form.phone" placeholder="请输入手机号" />
+        </el-form-item>
+        <el-form-item label="口味爱好" prop="selfStyle">
+          <el-select v-model="form.selfStyle" type="multiple" placeholder="请选择口味爱好" multiple>
+            <el-option
+              v-for="item in autoStyle"
+              :key="item"
+              :label="item"
+              allow-create
+              :value="item"
+              :filterable="true"
+            />
+          </el-select>
         </el-form-item>
         <div v-if="!isEdit" class="footerBtn">
           <el-button type="info" @click="resetForm">取消</el-button>
