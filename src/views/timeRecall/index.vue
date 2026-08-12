@@ -93,7 +93,7 @@ watch(active, () => {
   <div class="flex-column fs-content" v-loading="isLoading">
     <el-empty v-if="!isLoading && timeList.length === 0" description="暂无记录" />
     <template v-else-if="timeList.length > 0">
-      <div class="timeRecallBody">
+      <div class="timeRecallBody flex-column">
         <div class="timeRecallHeader">
           <el-steps :active="active" finish-status="success">
             <el-step
@@ -105,7 +105,11 @@ watch(active, () => {
           </el-steps>
         </div>
         <el-empty v-if="!isLoading && imgList.length === 0" description="暂无图片" />
-        <div v-else-if="imgList.length > 0" class="timeRecallContent flex-1" :class="{ 'fs-animation': isAnimation }">
+        <div
+          v-else-if="imgList.length > 0"
+          class="timeRecallContent flex-1"
+          :class="{ 'fs-animation': isAnimation }"
+        >
           <div v-for="(item, index) in imgList" :key="index">
             <div class="timeRecallContentTitle">
               {{ item.uploaderName }}在{{ item.address }}上传了{{ item.file.length }}张图片
@@ -121,6 +125,7 @@ watch(active, () => {
 <style scoped lang="scss">
 .timeRecallBody {
   padding: 5px;
+  height: 100%;
 }
 
 .timeRecallHeader {

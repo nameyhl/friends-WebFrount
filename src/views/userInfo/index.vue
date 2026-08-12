@@ -37,6 +37,7 @@ const form = ref({
   nickname: '',
   email: '',
   phone: '',
+  selfStyle: [],
 })
 
 const rules = {
@@ -77,7 +78,9 @@ const submitForm = async () => {
     let data = {
       id: userStore.user.id,
       ...form.value,
+      selfStyle: form.value?.selfStyle.join(','),
     }
+    // 密码为空时，不更新密码
     if (userStore.user.password == data.password) {
       delete data.password
     }
@@ -112,6 +115,7 @@ const initUserInfo = () => {
       nickname: user.nickname || '',
       email: user.email || '',
       phone: user.phone || '',
+      selfStyle: user.selfStyle?.split(',') || [],
     }
     if (user.avatar) {
       imageUrl.value = user.avatar
@@ -237,15 +241,17 @@ const columns = ref([
           <el-input :disabled="isEdit" v-model="form.phone" placeholder="请输入手机号" />
         </el-form-item>
         <el-form-item label="口味爱好" prop="selfStyle">
-          <el-select v-model="form.selfStyle" type="multiple" placeholder="请选择口味爱好" multiple>
-            <el-option
-              v-for="item in autoStyle"
-              :key="item"
-              :label="item"
-              allow-create
-              :value="item"
-              :filterable="true"
-            />
+          <el-select
+            :disabled="isEdit"
+            v-model="form.selfStyle"
+            multiple
+            filterable
+            allow-create
+            default-first-option
+            :reserve-keyword="false"
+            placeholder="请选择或输入口味爱好"
+          >
+            <el-option v-for="item in autoStyle" :key="item" :label="item" :value="item" />
           </el-select>
         </el-form-item>
         <div v-if="!isEdit" class="footerBtn">

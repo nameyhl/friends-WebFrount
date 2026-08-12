@@ -1,5 +1,5 @@
 <script setup>
-import { Plus } from '@element-plus/icons-vue'
+import { Plus, UploadFilled, Delete } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import stores from '@/stores'
 import { ref } from 'vue'
@@ -40,6 +40,9 @@ const submitForm = async () => {
   let formdata = new FormData()
   for (const key in form.value) {
     if (key == 'createdAt') {
+      if (!form.value[key]) {
+        form.value[key] = formatDate(new Date())
+      }
       formdata.append(key, formatDate(form.value[key]))
     } else {
       formdata.append(key, form.value[key])
@@ -65,6 +68,28 @@ const submitForm = async () => {
 }
 
 const fileList = ref([])
+const urlCache = new Map()
+
+const getObjectURL = (raw) => {
+  if (!raw) return ''
+  if (urlCache.has(raw)) return urlCache.get(raw)
+  const url = URL.createObjectURL(raw)
+  urlCache.set(raw, url)
+  return url
+}
+
+const handleRemoveFile = (file) => {
+  const idx = fileList.value.findIndex((f) => f.uid === file.uid)
+  if (idx > -1) {
+    const raw = fileList.value[idx].raw
+    if (raw && urlCache.has(raw)) {
+      URL.revokeObjectURL(urlCache.get(raw))
+      urlCache.delete(raw)
+    }
+    fileList.value.splice(idx, 1)
+  }
+}
+
 const handleRemove = (file, fileList) => {
   console.log(file, fileList)
 }
@@ -82,19 +107,37 @@ const handleSuccess = (res, file) => {
       <Plus />
     </el-icon>
   </div>
-  <el-dialog title="上传图片" v-model="uploadOpen" width="30%">
+  <el-dialog title="上传图片" v-model="uploadOpen" width="40%">
     <el-form :model="form" ref="formRef" label-width="120px">
       <el-form-item label="图片">
         <el-upload
           v-model:file-list="fileList"
-          list-type="picture-card"
+          list-type="picture"
           :on-remove="handleRemove"
           :auto-upload="false"
           :before-upload="beforeUpload"
           :accept="'.jpg,.jpeg,.png'"
           :on-success="handleSuccess"
+          multiple
+          drag
         >
-          <el-icon><Plus /></el-icon>
+          <el-icon class="el-icon--upload"><UploadFilled /></el-icon>
+          <div class="el-upload__text">将图片拖到此处，或<em>点击上传</em></div>
+          <template #tip>
+            <div class="el-upload__tip">支持多选，仅支持 jpg/jpeg/png 格式</div>
+          </template>
+          <template #file="{ file }">
+            <div class="custom-img-item">
+              <img
+                class="custom-img-thumb"
+                :src="file.url || getObjectURL(file.raw)"
+                :alt="file.name"
+              />
+              <span class="custom-img-actions">
+                <el-icon @click.stop="handleRemoveFile(file)"><Delete /></el-icon>
+              </span>
+            </div>
+          </template>
         </el-upload>
       </el-form-item>
       <el-form-item label="图片描述" prop="description">
@@ -123,5 +166,65 @@ const handleSuccess = (res, file) => {
   line-height: 100px;
   width: 100px;
   text-align: center;
+}
+
+:deep(.el-upload-list) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 10px 0;
+}
+
+:deep(.el-upload-list__item) {
+  width: 100px;
+  height: 100px;
+  margin: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  transition: all 0.3s ease-in-out;
+
+  &:hover {
+    transform: scale(1.1);
+    cursor: pointer;
+  }
+}
+
+.custom-img-item {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.custom-img-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.custom-img-actions {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  background: rgba(0, 0, 0, 0.4);
+  opacity: 0;
+  transition: opacity 0.2s;
+  color: #fff;
+  font-size: 20px;
+
+  .el-icon {
+    cursor: pointer;
+
+    &:hover {
+      color: #409eff;
+    }
+  }
+}
+
+.custom-img-item:hover .custom-img-actions {
+  opacity: 1;
 }
 </style>
