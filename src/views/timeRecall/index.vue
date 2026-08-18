@@ -12,7 +12,7 @@ const isLoading = ref(true)
 const getTiemList = async () => {
   isLoading.value = true
   try {
-    let timeValue = (await FileApi.getPictureTime(circleStore.checkedCircle.circleId)).data
+    let timeValue = (await FileApi.getPictureTime()).data
     timeList.value = timeValue
     if (timeValue.length > 0) {
       getImgList()
@@ -38,7 +38,6 @@ const getImgList = async () => {
   isLoading.value = true
   try {
     let getData = {
-      id: circleStore.checkedCircle.circleId,
       startTime: dayjs(timeList.value[active.value - 1])
         .startOf('day')
         .format('YYYY-MM-DD HH:mm:ss'),

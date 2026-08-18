@@ -11,28 +11,26 @@ class FileApi {
     })
   }
 
-  // 根据圈子获取图片列表
-  getFileList(id) {
+  // 根据圈子获取图片列表（圈子ID从请求头 x-circle-id 获取）
+  getFileList() {
     return request({
-      url: `${CLASS_NAME}/getFile/${id}`,
+      url: `${CLASS_NAME}/getFile`,
       method: 'get',
     })
   }
 
-  // 获取图片时间
-  getPictureTime(id) {
+  // 获取图片时间（圈子ID从请求头 x-circle-id 获取）
+  getPictureTime() {
     return request({
-      url: `${CLASS_NAME}/getPictureTime/${id}`,
+      url: `${CLASS_NAME}/getPictureTime`,
       method: 'get',
     })
   }
 
-  // 获取时间范围内的图片
+  // 获取时间范围内的图片（圈子ID从请求头 x-circle-id 获取）
   getPictureList(data) {
-    const { id } = data
-    delete data.id
     return request({
-      url: `${CLASS_NAME}/getPictureList/${id}`,
+      url: `${CLASS_NAME}/getPictureList`,
       method: 'get',
       params: data,
     })

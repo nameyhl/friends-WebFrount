@@ -19,12 +19,11 @@ class BindApi {
     })
   }
 
-  // 获取绑定的用户信息
-  getCircleUserList(data) {
+  // 获取绑定的用户信息（圈子ID从请求头 x-circle-id 获取）
+  getCircleUserList() {
     return request({
       url: `${CLASS_NAME}/getCircleUserList`,
       method: 'get',
-      params: data,
     })
   }
   

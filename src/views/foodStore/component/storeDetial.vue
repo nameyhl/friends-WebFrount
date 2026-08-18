@@ -14,12 +14,10 @@ const storeDetail = computed(() => storeStore.checkStore)
 const isLightStore = computed(() => storeStore.isLightStore)
 
 const userList = ref([])
-// 获取绑定用户列表
+// 获取绑定用户列表（圈子ID从请求头 x-circle-id 获取）
 const getBindUserList = () => {
   bindApi
-    .getCircleUserList({
-      circleId: circleStore.checkedCircle.circleId,
-    })
+    .getCircleUserList()
     .then((res) => {
       userList.value = res.data
     })

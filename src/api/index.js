@@ -18,10 +18,16 @@ const service = axios.create({
 service.interceptors.request.use(
   (config) => {
     const userStore = getUserStore()
+    const circleStore = getCircleStore()
     const token = userStore.user?.token
 
     if (token) {
       config.headers.Authorization = `Bearer ${token}`
+    }
+    // 将当前选中的圈子ID放入请求头，后端通过 x-circle-id 获取
+    const circleId = circleStore.checkedCircle?.circleId
+    if (circleId) {
+      config.headers['x-circle-id'] = circleId
     }
     return config
   },
@@ -50,3 +56,15 @@ service.interceptors.response.use(
 )
 
 export default service
+
+// 批量导出分类api
+import aiApi from './aiApi.js'
+import bindApi from './bindApi.js'
+import circleApi from './circle.js'
+import circleMapApi from './circleMap.js'
+import fileApi from './file.js'
+import storeApi from './store.js'
+import userApi from './userApi.js'
+import activityApi from './activity.js'
+
+export { aiApi, bindApi, circleApi, circleMapApi, userApi, fileApi, storeApi, activityApi }

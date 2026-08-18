@@ -11,7 +11,7 @@ const isLoading = ref(true)
 const getFileList = async () => {
   isLoading.value = true
   try {
-    const res = await fileApi.getFileList(circleStore.checkedCircle.circleId)
+    const res = await fileApi.getFileList()
     fileListByMap.value = res.data || []
   } catch (err) {
     console.error('获取相册失败:', err)

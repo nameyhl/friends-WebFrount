@@ -123,6 +123,18 @@ const clearHistory = () => {
   messageIdCounter = 0
 }
 
+// 将历史消息格式化为 AI 所需的格式
+const formatHistoryForAI = () => {
+  const formatted = []
+  for (const item of history.value) {
+    if (item.answerData) {
+      formatted.push({ role: 'user', content: item.sendData })
+      formatted.push({ role: 'assistant', content: item.answerData })
+    }
+  }
+  return formatted
+}
+
 // 调用ai接口
 const callAi = async () => {
   if (!sendValue.value.trim()) return
@@ -140,13 +152,16 @@ const callAi = async () => {
   }
   history.value.push(newMessage)
 
+  // 格式化历史消息传递给后端
+  const formattedHistory = formatHistoryForAI()
+
   // 如果用户没有手动滚动，自动滚到底部
   if (!isUserScrolled.value) {
     scrollToBottom()
   }
 
   await AiApi.callAiStream(
-    { userMessage: input },
+    { userMessage: input, history: formattedHistory },
     (chunk) => {
       const msg = history.value[history.value.length - 1]
 

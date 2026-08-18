@@ -13,7 +13,7 @@ const circleStore = stores.useCircleStore()
 let mapAddressList = ref([])
 const mapLoading = ref(true)
 const getCircleMap = async () => {
-  const res = await circleMapApi.getCircleMap(circleStore.checkedCircle.circleId)
+  const res = await circleMapApi.getCircleMap()
   mapAddressList.value = res.data
   return res
 }
@@ -273,7 +273,6 @@ const unlockMap = () => {
         let city = cityInfo.city.length > 0 ? cityInfo.city : ''
         let address = province + city
         let params = {
-          circleId: circleStore.checkedCircle?.circleId,
           latitude: e.lnglat.lat,
           longitude: e.lnglat.lng,
           address: address,

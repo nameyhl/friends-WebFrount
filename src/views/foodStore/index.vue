@@ -43,7 +43,7 @@ const isLoading = ref(true)
 const getCircleMap = async () => {
   isLoading.value = true
   try {
-    let res = await circleMapApi.getCircleMap(circleStore.checkedCircle?.circleId)
+    let res = await circleMapApi.getCircleMap()
     circlMapList.value = res.data
     circleMapId.value = res.data[0]?.id || ''
     if (res.data[0]) {

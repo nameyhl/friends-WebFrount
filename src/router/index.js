@@ -44,6 +44,13 @@ const homeRoutes = [
     component: () => import('@/views/aiHome/index.vue'),
   },
   {
+    path: '/activity',
+    name: 'activity',
+    showMenu: true,
+    pathName: '发布活动',
+    component: () => import('@/views/activity/index.vue'),
+  },
+  {
     path: '/userInfo',
     name: 'userInfo',
     pathName: '个人信息',
