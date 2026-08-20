@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import stores from '@/stores'
 
 const userStore = stores.useUserStore()
+const circleStore = stores.useCircleStore()
 
 const router = useRouter()
 
@@ -26,8 +27,23 @@ const submitForm = async () => {
   loginLoading.value = true
   try {
     const res = await userApi.login(form.value)
+    ElMessage.success('登录成功')
     userStore.login(res.data)
-    router.push('/')
+
+    // 登录成功后第一时间获取圈子，确保后续接口能携带 x-circle-id
+    try {
+      await circleStore.getCircleList(res.data.id)
+      router.push('/')
+    } catch (err) {
+      // 获取圈子失败，根据用户类型跳转
+      if (err.code === 401) {
+        router.push('/login')
+      } else if (res.data.isSuperAdmin) {
+        router.push('/circle')
+      } else {
+        router.push('/noCircle')
+      }
+    }
   } catch (err) {
     ElMessage.error(err.message || '登录失败')
   } finally {
@@ -184,7 +200,9 @@ onUnmounted(() => {
             </el-row>
           </el-form-item>
           <div class="flex-1">
-            <el-button type="primary" :loading="loginLoading" @click="submitForm" style="width: 50%">登录</el-button>
+            <el-button type="primary" :loading="loginLoading" @click="submitForm" style="width: 50%"
+              >登录</el-button
+            >
           </div>
         </el-form>
       </div>

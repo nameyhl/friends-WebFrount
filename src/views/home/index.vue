@@ -2,9 +2,10 @@
 import { RouterView, useRoute } from 'vue-router'
 import CircleItem from '@/views/home/components/circleItem.vue'
 import SiderMenu from '@/components/siderMenu/index.vue'
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import stores from '@/stores'
 import { useRouter } from 'vue-router'
+import { activityApi } from '@/api/index.js'
 const router = useRouter()
 
 const userStore = stores.useUserStore()
@@ -16,28 +17,29 @@ const route = useRoute()
 const validHomeRoutes = ['home']
 const pageLoading = ref(true)
 
-circleStore.getCircleList(userStore.user?.id).then(() => {
-  pageLoading.value = false
-}).catch((err) => {
-  pageLoading.value = false
-  if (err.code === 401) {
-    router.push('/login')
-  } else {
-    if (userStore.user?.isSuperAdmin) {
-      router.push('/circle')
+circleStore
+  .getCircleList(userStore.user?.id)
+  .then(() => {
+    pageLoading.value = false
+  })
+  .catch((err) => {
+    pageLoading.value = false
+    if (err.code === 401) {
+      router.push('/login')
     } else {
-      router.push('/noCircle')
+      if (userStore.user?.isSuperAdmin) {
+        router.push('/circle')
+      } else {
+        router.push('/noCircle')
+      }
     }
-  }
-})
+  })
 
 if (validHomeRoutes.includes(route.name)) {
   router.push('/friendsMap')
 }
 
 const showLeftMenu = computed(() => {
-  console.log(route.name)
-
   return route.name !== 'userInfo' && route.name !== 'friendsMap'
 })
 
@@ -74,6 +76,46 @@ const itemList = [
     click: handleLogout,
   },
 ]
+
+import { ElNotification } from 'element-plus'
+import { h } from 'vue'
+
+// 前往活动路由
+const handleActivityClick = () => {
+  // 判断当前路由
+  if (route.name !== 'activity') {
+    router.push(`/activity`)
+  }
+}
+
+// 获取所有未读活动
+const unreadActivityList = ref([])
+const getUnreadActivityList = () => {
+  activityApi.getUnreadActivityList().then((res) => {
+    console.log(res)
+    unreadActivityList.value = res.data
+    if (unreadActivityList.value.length > 0) {
+      ElNotification({
+        message: h('div', null, [
+          unreadActivityList.value.map((item) => {
+            return h(
+              'span',
+              {
+                style: 'color: teal;cursor: pointer',
+                onClick: () => handleActivityClick(item),
+              },
+              item,
+            )
+          }),
+          h('span', null, '暂时未读'),
+        ]),
+        type: 'info',
+      })
+    }
+  })
+}
+
+getUnreadActivityList()
 </script>
 <template>
   <el-container class="fs-container flex-column" v-loading="pageLoading">

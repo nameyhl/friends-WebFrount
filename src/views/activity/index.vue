@@ -65,18 +65,18 @@ const handleSubmit = (form) => {
       formData.append(key, form[key])
     }
   }
-  activityApi.createActivity(formData).then((res) => {
-    console.log(res)
-
-    // if (res.code === 200) {
-    //   ElMessage.success('活动发布成功')
-    //   // handleClose()
-    // } else {
-    //   ElMessage.error(res.msg || '活动发布失败')
-    // }
-  })
-
-  // dialogVisible.value = false
+  activityApi
+    .createActivity(formData)
+    .then(() => {
+      ElMessage.success('活动发布成功')
+    })
+    .catch(() => {
+      ElMessage.error('活动发布失败')
+    })
+    .finally(() => {
+      handleClose()
+      getActivityList()
+    })
 }
 
 // 获取活动列表
@@ -99,6 +99,17 @@ const handleToDetail = (activity) => {
 
 const handleReturn = () => {
   viewType.value = 'list'
+}
+
+const handleMarkRead = (id) => {
+  activityApi.markRead(id).then(() => {
+    getActivityList()
+  })
+}
+const handleArrive = (id) => {
+  activityApi.arrive(id).then(() => {
+    getActivityList()
+  })
 }
 </script>
 <template>
@@ -129,6 +140,8 @@ const handleReturn = () => {
           :key="item.id"
           :activity="item"
           @toDetail="handleToDetail"
+          @markRead="handleMarkRead"
+          @arrive="handleArrive"
         ></ActivityCard>
       </div>
     </el-main>
