@@ -9,6 +9,13 @@ const homeRoutes = [
     component: () => import('@/views/friendsMap/index.vue'),
   },
   {
+    path: '/message',
+    name: 'message',
+    showMenu: true,
+    pathName: '消息中心',
+    component: () => import('@/views/message/index.vue'),
+  },
+  {
     path: '/imgStore',
     name: 'imgStore',
     showMenu: true,
@@ -26,7 +33,7 @@ const homeRoutes = [
     path: '/foodStore',
     name: 'foodStore',
     showMenu: true,
-    pathName: '吃什么呢',
+    pathName: '收藏店铺',
     component: () => import('@/views/foodStore/index.vue'),
   },
   {

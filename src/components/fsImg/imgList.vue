@@ -33,7 +33,7 @@ const closePreview = () => {
   <div class="imgList">
     <img
       v-for="item in imgList"
-      :key="item.id"
+      :key="item.fileId || item.id"
       class="imgItem"
       @click="handlePreview(item)"
       width="100px"
@@ -43,36 +43,27 @@ const closePreview = () => {
     />
     <UploadImgForm v-if="showAddBtn" :circleMapId="circleMapId" />
   </div>
-  <div v-if="showPreview" class="imgPreview">
-    <ImgPreview :imgPath="proviewPath" @close="closePreview" />
-  </div>
+  <ImgPreview v-if="showPreview" :imgPath="proviewPath" @close="closePreview" />
 </template>
 <style scoped lang="scss">
 .imgList {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  margin: 10px 0;
+  gap: 12px;
+  margin: 12px 0 4px;
 }
 .imgItem {
-  border: 1px solid #ccc;
+  width: 112px;
+  height: 112px;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: 0.2s ease-in-out;
 
   &:hover {
-    transform: scale(1.1);
-    transition: all 0.3s ease-in-out;
-    cursor: pointer;
+    transform: translateY(-3px);
+    box-shadow: var(--shadow);
   }
-}
-.imgPreview {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-color: rgba(0, 0, 0, 0.5);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 999;
 }
 </style>

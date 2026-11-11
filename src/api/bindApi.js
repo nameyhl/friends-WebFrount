@@ -34,5 +34,14 @@ class BindApi {
       method: 'delete',
     })
   }
+
+  // 变更成员角色（D7-2，仅圈主）
+  updateRole(data) {
+    return request({
+      url: `${CLASS_NAME}/role`,
+      method: 'put',
+      data,
+    })
+  }
 }
 export default new BindApi()

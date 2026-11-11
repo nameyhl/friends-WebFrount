@@ -1,7 +1,8 @@
 <script setup>
-import axios from 'axios'
 import { ref, onMounted, onUnmounted, watch } from 'vue'
+import { ElMessage } from 'element-plus'
 import StoreCard from './storeCard.vue'
+import circleMapApi from '@/api/circleMap.js'
 import { ArrowLeft } from '@element-plus/icons-vue'
 import stores from '@/stores/index.js'
 const storeStore = stores.useStoreStore()
@@ -23,32 +24,25 @@ const getNearFood = async (data, isAppend = false) => {
 
   isLoading.value = true
   try {
-    const res = await axios.get('/map/place/around', {
-      params: {
-        location: props.currentCircleMap.latitude + ',' + props.currentCircleMap.longitude,
-        key: '1d22e7c706e1d3add607182da25530a1',
-        radius: 30000,
-        extensions: 'all',
-        offset: 30,
-        page: page.value,
-        keywords: data,
-      },
+    const location = `${props.currentCircleMap.longitude},${props.currentCircleMap.latitude}`
+    const res = await circleMapApi.searchPlace({
+      location,
+      page: page.value,
+      offset: 30,
+      keywords: data || '美食',
     })
-    let foodList = res.data.pois.map((item) => {
+    const result = res.data || {}
+    let foodList = (result.pois || []).map((item) => {
+      const biz = item.biz_ext || {}
       return {
         name: item.name,
         location: item.location,
-        opentime:
-          item.biz_ext.open_time.length > 0
-            ? item.biz_ext.open_time.length
-            : item.biz_ext.opentime2.length > 0
-              ? item.biz_ext.opentime2
-              : null,
-        rating: item.biz_ext?.rating,
+        opentime: biz.open_time || biz.opentime2 || null,
+        rating: biz.rating,
         address: item?.address,
         recommendIndex: null,
-        photos: item?.photos ? JSON.stringify(item.photos) : [],
-        tags: item?.atag || [],
+        photos: Array.isArray(item.photos) ? JSON.stringify(item.photos) : '[]',
+        tags: Array.isArray(item.atag) ? item.atag.join(',') : item.atag || '',
       }
     })
 
@@ -57,13 +51,17 @@ const getNearFood = async (data, isAppend = false) => {
     } else {
       nearFoodList.value = foodList
     }
-    let resCount = res.data.count || 0
+    let resCount = result.count || 0
 
     if (resCount == 0 || resCount == foodList.length) {
       count.value = 0
     } else {
       count.value = resCount
     }
+  } catch (error) {
+    nearFoodList.value = []
+    count.value = 0
+    ElMessage.error(error?.message || '店铺查询失败，请检查后端高德 Key 配置')
   } finally {
     isLoading.value = false
   }
@@ -73,8 +71,6 @@ const form = ref({
   name: '',
 })
 
-const formRef = ref(null)
-
 const submitForm = async () => {
   console.log(form.value)
   page.value = 1
@@ -83,7 +79,8 @@ const submitForm = async () => {
 }
 
 const resetForm = () => {
-  formRef.value.resetFields()
+  form.value.name = ''
+  submitForm()
 }
 
 const count = ref('0')
@@ -130,34 +127,28 @@ const goBack = () => {
 </script>
 <template>
   <div class="addStore flex-column">
-    <div class="add-header">
-      <!-- 返回按钮 -->
-      <div class="back-btn" @click="goBack">
+    <div class="addHeader">
+      <button class="backBtn" @click="goBack">
         <el-icon><ArrowLeft /></el-icon>返回店铺列表
-      </div>
-
-      <el-form :model="form" ref="formRef" :inline="true">
-        <el-form-item label="店铺名称" prop="name">
-          <el-input v-model="form.name" placeholder="请输入店铺名称" />
-        </el-form-item>
-        <el-form-item>
-          <el-space>
-            <el-button type="primary" @click="submitForm"> 提交 </el-button>
-            <el-button type="info" @click="resetForm"> 重置 </el-button>
-          </el-space>
-        </el-form-item>
-      </el-form>
+      </button>
+      <el-input v-model="form.name" class="searchInput" placeholder="搜索附近的店铺" clearable />
+      <el-button type="primary" @click="submitForm">搜索</el-button>
+      <el-button text @click="resetForm">重置</el-button>
     </div>
     <div class="add-content flex-1" ref="scrollContainer">
-      <StoreCard :storeList="nearFoodList" />
-      <div class="noData" v-if="count == 0">没有数据了</div>
-      <div class="loading" v-else-if="isLoading">加载中...</div>
+      <StoreCard
+        v-if="!isLoading || nearFoodList.length"
+        :storeList="nearFoodList"
+        emptyText="没有找到相关店铺"
+      />
+      <div class="loading" v-if="isLoading">加载中…</div>
+      <div class="noData" v-else-if="nearFoodList.length && count == 0">没有更多了</div>
     </div>
   </div>
 </template>
 <style scoped lang="scss">
 .addStore {
-  padding: 10px;
+  padding: 0;
   height: 100%;
   overflow: hidden;
   flex: 1;
@@ -165,28 +156,48 @@ const goBack = () => {
 .add-content {
   overflow: auto;
   position: relative;
+  padding-right: 4px;
 }
 .noData {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
+  padding: 20px 0;
   text-align: center;
+  font-size: 13px;
+  color: var(--ink-3);
 }
 .loading {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
+  padding: 20px 0;
   text-align: center;
+  font-size: 13px;
+  color: var(--ink-3);
 }
-.add-header {
+.addHeader {
   display: flex;
   align-items: center;
-  .back-btn {
-    margin-bottom: 18px;
-    margin-right: 10px;
-    border: 1px solid #ccc;
-    padding: 5px 10px;
-    cursor: pointer;
+  gap: 10px;
+  padding-bottom: 18px;
+  flex-shrink: 0;
+}
+.backBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background-color: #fff;
+  color: var(--ink-2);
+  font-family: var(--body);
+  font-size: 13px;
+  cursor: pointer;
+  transition: 0.18s;
+
+  &:hover {
+    border-color: var(--accent);
+    color: var(--accent);
   }
+}
+.searchInput {
+  width: 240px;
+  margin-left: 6px;
 }
 </style>

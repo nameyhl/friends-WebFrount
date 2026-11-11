@@ -16,12 +16,6 @@ export default defineConfig({
         changeOrigin: true,
         secure: false,
       },
-      '/map': {
-        target: 'https://restapi.amap.com/v3',
-        changeOrigin: true,
-        secure: false,
-        rewrite: (path) => path.replace(/^\/map/, ''),
-      },
       '/file': {
         target: 'http://localhost:2912',
         changeOrigin: true,

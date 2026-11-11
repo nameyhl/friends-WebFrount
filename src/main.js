@@ -12,6 +12,12 @@ import './assets/styles/global.scss'
 import App from './App.vue'
 import router from './router'
 
+// 高德 JS API 安全密钥必须在 SDK 加载前注入；
+// 放在页面组件内会因 SDK 已加载的短路逻辑而静默失效
+window._AMapSecurityConfig = {
+  securityJsCode: import.meta.env.VITE_AMAP_SECURITY_CODE || '',
+}
+
 const app = createApp(App)
 
 app.config.globalProperties.$dayjs = dayjs

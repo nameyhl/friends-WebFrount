@@ -4,6 +4,7 @@ import hljs from 'highlight.js'
 import AiApi from '@/api/aiApi'
 import { ref, onMounted, nextTick } from 'vue'
 import dayjs from 'dayjs'
+import ActionCard from './components/ActionCard.vue'
 
 // 配置 marked 支持代码高亮
 marked.setOptions({
@@ -68,10 +69,26 @@ const loadHistory = () => {
     const saved = localStorage.getItem(STORAGE_KEY)
     if (saved) {
       const data = JSON.parse(saved)
-      history.value = data.map((item) => ({
-        ...item,
-        renderedAnswer: item.answerData ? renderMarkdown(item.answerData) : '',
-      }))
+      history.value = data.map((item) => {
+        const actions = (item.actions || []).map((action) => {
+          const expired =
+            action.status === 'pending' &&
+            action.expireAt &&
+            new Date(action.expireAt).getTime() < Date.now()
+          return expired ? { ...action, status: 'expired' } : action
+        })
+        // 修复历史遗留的空回答，避免刷新后永久显示"正在思考…"
+        const answerData =
+          !item.answerData && !actions.length
+            ? '助手没有返回内容，请重试。'
+            : item.answerData
+        return {
+          ...item,
+          actions,
+          answerData,
+          renderedAnswer: answerData ? renderMarkdown(answerData) : '',
+        }
+      })
       // 恢复 ID 计数器
       const maxNum = history.value.reduce((max, item) => {
         const num = parseInt(item.id.split('-')[2] || '0')
@@ -123,6 +140,13 @@ const clearHistory = () => {
   messageIdCounter = 0
 }
 
+// 快捷提问
+const quickAsk = (question) => {
+  if (sendLoading.value) return
+  sendValue.value = question
+  callAi()
+}
+
 // 将历史消息格式化为 AI 所需的格式
 const formatHistoryForAI = () => {
   const formatted = []
@@ -148,6 +172,7 @@ const callAi = async () => {
     sendData: input,
     answerData: '',
     renderedAnswer: '',
+    actions: [],
     timestamp: Date.now(),
   }
   history.value.push(newMessage)
@@ -173,6 +198,12 @@ const callAi = async () => {
       }
     },
     () => {
+      const msg = history.value[history.value.length - 1]
+      // 兜底：流正常结束但没有任何内容或操作，避免气泡一直停在"正在思考…"
+      if (msg && !msg.answerData && !msg.actions?.length) {
+        msg.answerData = '助手没有返回内容，请重试。'
+        msg.renderedAnswer = renderMarkdown(msg.answerData)
+      }
       sendLoading.value = false
       saveHistory()
       if (!isUserScrolled.value) {
@@ -180,11 +211,36 @@ const callAi = async () => {
       }
     },
     (error) => {
+      const msg = history.value[history.value.length - 1]
+      const text = `助手暂时不可用：${error || '请稍后重试'}`
+      if (msg) {
+        msg.answerData = msg.answerData ? `${msg.answerData}\n\n> ${text}` : text
+        msg.renderedAnswer = renderMarkdown(msg.answerData)
+      }
       sendLoading.value = false
       saveHistory()
+      if (!isUserScrolled.value) {
+        scrollToBottom()
+      }
       console.error('错误:', error)
     },
+    (action) => {
+      const msg = history.value[history.value.length - 1]
+      msg.actions.push({ ...action, status: 'pending' })
+      if (!isUserScrolled.value) {
+        scrollToBottom()
+      }
+    },
   )
+}
+
+// 操作卡片状态变更后同步持久化
+const onActionResolved = (item, { actionId, status }) => {
+  const target = item.actions.find((action) => action.actionId === actionId)
+  if (target) {
+    target.status = status
+    saveHistory()
+  }
 }
 
 // 设置消息 ref
@@ -204,228 +260,406 @@ onMounted(() => {
 })
 </script>
 <template>
-  <div class="ai-content fs-content">
-    <div class="chat-main">
-      <div class="anwerBox" ref="answerBox" @scroll="handleScroll">
-        <div
-          v-for="item in history"
-          :key="item.id"
-          :ref="setMessageRef(item.id)"
-          class="chat-message"
-          :class="{ active: activeMessageId === item.id }"
-        >
-          <div class="message-timestamp">
-            {{ dayjs(item.timestamp).format('YYYY-MM-DD HH:mm:ss') }}
-          </div>
-          <div class="message-send"><strong>您:</strong> {{ item.sendData }}</div>
-          <div class="message-answer" v-html="item.renderedAnswer || item.answerData"></div>
-        </div>
-        <div v-if="history.length === 0" class="empty-tip">暂无对话，开始提问吧~</div>
+  <div class="aiView">
+    <div class="headRow">
+      <div>
+        <div class="pageTitle">智能助手</div>
+        <div class="pageSub">问它点什么，比如「这周末去哪玩」</div>
       </div>
-      <div class="aiSendBox">
-        <el-input
-          v-model="sendValue"
-          class="aiSendInput"
-          type="textarea"
-          :rows="4"
-          placeholder="请输入问题 (Ctrl+Enter 发送)"
-          :disabled="sendLoading"
-          @keyup.enter="callAi()"
-        />
-        <el-button class="aiSendBtn" type="primary" @click="callAi()" :loading="sendLoading">
-          发送
-        </el-button>
-      </div>
+      <div class="spacer"></div>
+      <el-button text @click="clearHistory">清空对话</el-button>
     </div>
-    <div class="chat-sidebar">
-      <div class="sidebar-header">
-        <span>对话目录</span>
-        <el-button link type="danger" size="small" @click="clearHistory">清空</el-button>
-      </div>
-      <div class="sidebar-list">
-        <div
-          v-for="item in history"
-          :key="item.id"
-          class="sidebar-item"
-          :class="{ active: activeMessageId === item.id }"
-          @click="scrollToMessage(item.id)"
-        >
-          <div class="sidebar-time">{{ dayjs(item.timestamp).format('HH:mm') }}</div>
-          <div class="sidebar-preview">{{ item.sendData }}</div>
+
+    <div class="aiLayout">
+      <div class="hist">
+        <div class="histTitle">对话目录</div>
+        <div class="histList">
+          <div
+            v-for="item in history"
+            :key="item.id"
+            class="histItem"
+            :class="{ active: activeMessageId === item.id }"
+            @click="scrollToMessage(item.id)"
+          >
+            <div class="histTime">{{ dayjs(item.timestamp).format('HH:mm') }}</div>
+            <div class="histText">{{ item.sendData }}</div>
+          </div>
+          <div v-if="history.length === 0" class="histEmpty">暂无记录</div>
         </div>
-        <div v-if="history.length === 0" class="sidebar-empty">暂无记录</div>
+        <el-button class="newChatBtn" @click="clearHistory">＋ 新对话</el-button>
+      </div>
+
+      <div class="chatCard">
+        <div class="anwerBox" ref="answerBox" @scroll="handleScroll">
+          <div v-if="history.length === 0" class="emptyGuide">
+            <div class="emptyTitle">今天想聊点什么？</div>
+            <p class="emptySub">我可以帮你规划行程、推荐美食、发起活动</p>
+            <div class="quickChips">
+              <button
+                v-for="question in [
+                  '规划一次周末一日游',
+                  '推荐几家附近的美食',
+                  '帮我发起一个聚会活动',
+                ]"
+                :key="question"
+                class="qChip"
+                @click="quickAsk(question)"
+              >
+                {{ question }}
+              </button>
+            </div>
+          </div>
+
+          <div
+            v-for="item in history"
+            :key="item.id"
+            :ref="setMessageRef(item.id)"
+            class="chatMessage"
+            :class="{ active: activeMessageId === item.id }"
+          >
+            <div class="msgRow me">
+              <div class="msgBody">
+                <div class="meta">{{ dayjs(item.timestamp).format('HH:mm') }}</div>
+                <div class="userBubble">{{ item.sendData }}</div>
+              </div>
+              <div class="userAva">我</div>
+            </div>
+            <div class="msgRow ai">
+              <div class="aiAva">友</div>
+              <div class="msgBody">
+                <div class="meta">智能助手</div>
+                <div
+                  class="aiBubble"
+                  v-html="
+                    item.renderedAnswer ||
+                    item.answerData ||
+                    (item.actions?.length ? '已为你准备好操作，请在下方确认。' : '正在思考…')
+                  "
+                ></div>
+                <ActionCard
+                  v-for="action in item.actions"
+                  :key="action.actionId"
+                  :action="action"
+                  @resolved="onActionResolved(item, $event)"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="aiSendBar">
+          <el-input
+            v-model="sendValue"
+            class="aiSendInput"
+            type="textarea"
+            :autosize="{ minRows: 1, maxRows: 4 }"
+            placeholder="请输入问题（Enter 发送）"
+            :disabled="sendLoading"
+            @keyup.enter="callAi()"
+          />
+          <el-button class="aiSendBtn" type="primary" @click="callAi()" :loading="sendLoading">
+            发送
+          </el-button>
+        </div>
       </div>
     </div>
   </div>
 </template>
 
 <style scoped>
-.ai-content {
-  display: flex;
-  height: 100%;
-  padding: 10px;
-  box-sizing: border-box;
-  gap: 10px;
-}
-
-.chat-main {
-  flex: 1;
+.aiView {
   display: flex;
   flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+.headRow {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 18px;
+  flex-shrink: 0;
+}
+
+.pageTitle {
+  font-family: var(--display);
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: var(--ink);
+}
+
+.pageSub {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.aiLayout {
+  display: flex;
+  gap: 20px;
+  flex: 1;
+  min-height: 0;
+}
+
+.hist {
+  width: 240px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: hidden;
+}
+
+.histTitle {
+  padding: 0 4px 6px;
+  font-family: var(--display);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.histList {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.histItem {
+  padding: 10px 14px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: 0.18s;
+  color: var(--ink-2);
+
+  &:hover {
+    background-color: #fff;
+  }
+
+  &.active {
+    background-color: var(--ink);
+    color: #fff6ec;
+  }
+}
+
+.histTime {
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.histItem.active .histTime {
+  color: rgba(255, 246, 236, 0.7);
+}
+
+.histText {
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.histEmpty {
+  padding: 16px 4px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.newChatBtn {
+  flex-shrink: 0;
+  width: 100%;
+  margin-top: 6px;
+}
+
+.chatCard {
+  flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background-color: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
 }
 
 .anwerBox {
   flex: 1;
   overflow: auto;
   min-height: 0;
-  padding-right: 5px;
-}
-
-.chat-sidebar {
-  width: 180px;
-  flex-shrink: 0;
-  background: #f8f9fa;
-  border-radius: 8px;
+  padding: 26px 30px;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  gap: 22px;
 }
 
-.sidebar-header {
+.emptyGuide {
+  margin: auto;
+  max-width: 460px;
+  text-align: center;
+}
+
+.emptyTitle {
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.emptySub {
+  margin: 8px 0 18px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.quickChips {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 10px 12px;
-  border-bottom: 1px solid #e8e8e8;
-  font-weight: 600;
-  font-size: 14px;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
 }
 
-.sidebar-list {
-  flex: 1;
-  overflow-y: auto;
-  padding: 5px 0;
-}
-
-.sidebar-item {
-  padding: 8px 12px;
+.qChip {
+  padding: 9px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background-color: #fff;
+  font-family: var(--body);
+  font-size: 13px;
+  color: var(--ink-2);
   cursor: pointer;
-  border-bottom: 1px solid #eee;
-  transition: background 0.2s;
+  transition: 0.18s;
 
   &:hover {
-    background: #e8f0fe;
-  }
-
-  &.active {
-    background: var(--el-color-primary-light-9);
-    border-left: 3px solid var(--el-color-primary);
+    border-color: var(--accent);
+    color: var(--accent);
+    transform: translateY(-1px);
   }
 }
 
-.sidebar-time {
-  font-size: 12px;
-  color: #999;
-}
-
-.sidebar-preview {
-  font-size: 13px;
-  color: #333;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  margin-top: 2px;
-}
-
-.sidebar-empty {
-  padding: 20px;
-  text-align: center;
-  color: #999;
-  font-size: 13px;
-}
-
-.aiSendBox {
-  flex-shrink: 0;
-  position: relative;
-  padding-top: 10px;
-}
-.aiSendInput {
-  width: calc(100% - 100px);
-}
-:deep(.aiSendInput .el-textarea__inner) {
-  resize: none;
-}
-.aiSendBtn {
-  position: absolute;
-  bottom: 10px;
-  right: 0;
-}
-
-.chat-message {
-  padding: 10px 0;
-  border-bottom: 1px solid #f0f0f0;
+.chatMessage {
+  padding: 4px 0;
   scroll-margin-top: 20px;
+  border-radius: 12px;
+  transition: background 0.3s;
 
   &.active {
-    background: #fff9e6;
-    border-radius: 6px;
-    transition: background 0.3s;
+    background-color: #fdf6e6;
   }
 }
 
-.message-timestamp {
-  font-size: 12px;
-  color: #999;
-  margin-bottom: 6px;
+.msgRow {
+  display: flex;
+  gap: 12px;
+  max-width: 80%;
 }
 
-.empty-tip {
-  text-align: center;
-  color: #999;
-  padding: 40px 0;
+.msgRow + .msgRow {
+  margin-top: 14px;
 }
 
-.message-send {
-  margin-bottom: 8px;
-  color: #666;
+.msgRow.me {
+  margin-left: auto;
+  flex-direction: row-reverse;
 }
 
-.message-answer {
+.userAva,
+.aiAva {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.userAva {
+  background: linear-gradient(135deg, var(--accent), var(--gold));
+}
+
+.aiAva {
+  background: linear-gradient(135deg, var(--sage), var(--gold));
+}
+
+.msgBody {
+  min-width: 0;
+}
+
+.meta {
+  margin-bottom: 4px;
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.msgRow.me .meta {
+  text-align: right;
+}
+
+.userBubble {
+  display: inline-block;
+  padding: 10px 15px;
+  border-radius: 16px 4px 16px 16px;
+  background-color: var(--accent);
+  color: #fff;
+  font-size: 14px;
+  line-height: 1.6;
+  word-wrap: break-word;
+  white-space: pre-wrap;
+}
+
+.aiBubble {
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 4px 16px 16px 16px;
+  background-color: #fff;
+  box-shadow: 0 2px 6px rgba(43, 38, 34, 0.04);
+  font-size: 14px;
   line-height: 1.8;
+  color: var(--ink);
   word-break: break-word;
 
   :deep(h1),
   :deep(h2),
   :deep(h3),
   :deep(h4) {
-    margin: 16px 0 8px;
-    font-weight: 600;
+    margin: 12px 0 6px;
+    font-family: var(--display);
+    font-weight: 700;
   }
 
   :deep(p) {
-    margin: 8px 0;
+    margin: 6px 0;
   }
 
   :deep(ul),
   :deep(ol) {
-    padding-left: 24px;
-    margin: 8px 0;
+    padding-left: 22px;
+    margin: 6px 0;
   }
 
   :deep(li) {
-    margin: 4px 0;
+    margin: 3px 0;
   }
 
   :deep(blockquote) {
-    border-left: 4px solid var(--el-color-primary);
+    border-left: 3px solid var(--accent);
     padding-left: 12px;
-    color: #666;
+    color: var(--ink-2);
     margin: 8px 0;
   }
 
   :deep(code) {
-    background: #f5f5f5;
+    background-color: var(--accent-soft);
+    color: var(--accent-deep);
     padding: 2px 6px;
     border-radius: 4px;
     font-family: 'Consolas', 'Monaco', monospace;
@@ -433,10 +667,10 @@ onMounted(() => {
   }
 
   :deep(pre) {
-    background: #1e1e1e;
-    color: #d4d4d4;
-    padding: 12px;
-    border-radius: 6px;
+    background: #2b2622;
+    color: #f4efe7;
+    padding: 12px 14px;
+    border-radius: 10px;
     overflow-x: auto;
     margin: 8px 0;
 
@@ -454,24 +688,24 @@ onMounted(() => {
 
     th,
     td {
-      border: 1px solid #ddd;
+      border: 1px solid var(--line);
       padding: 8px;
       text-align: left;
     }
 
     th {
-      background: #f5f5f5;
+      background-color: var(--paper);
     }
   }
 
   :deep(hr) {
     border: none;
-    border-top: 1px solid #e0e0e0;
-    margin: 16px 0;
+    border-top: 1px solid var(--line);
+    margin: 14px 0;
   }
 
   :deep(a) {
-    color: var(--el-color-primary);
+    color: var(--accent);
     text-decoration: none;
 
     &:hover {
@@ -481,7 +715,33 @@ onMounted(() => {
 
   :deep(img) {
     max-width: 100%;
-    border-radius: 4px;
+    border-radius: 8px;
   }
+}
+
+.aiSendBar {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 14px 22px;
+  border-top: 1px solid var(--line);
+  background-color: rgba(250, 246, 239, 0.6);
+}
+
+.aiSendInput {
+  flex: 1;
+  min-width: 0;
+}
+
+:deep(.aiSendInput .el-textarea__inner) {
+  resize: none;
+  border-radius: 12px;
+  padding: 9px 14px;
+  background-color: #fff;
+}
+
+.aiSendBtn {
+  height: 38px;
+  padding: 0 24px;
 }
 </style>

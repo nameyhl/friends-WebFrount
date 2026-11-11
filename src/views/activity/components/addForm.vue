@@ -1,9 +1,9 @@
 <script setup>
 import { reactive, ref, computed, onBeforeUnmount, watch, nextTick } from 'vue'
-import axios from 'axios'
 import { ElMessage } from 'element-plus'
 import { Plus, Delete } from '@element-plus/icons-vue'
 import { circleApi } from '@/api/index.js'
+import circleMapApi from '@/api/circleMap'
 import ActivityMap from './ActivityMap.vue'
 
 const activityMapRef = ref(null)
@@ -124,19 +124,15 @@ const searchLocation = (query) => {
     }
     locationLoading.value = true
     try {
-      const res = await axios.get('/map/place/around', {
-        params: {
-          location: props.currentLocation,
-          key: '1d22e7c706e1d3add607182da25530a1',
-          radius: 30000,
-          extensions: 'all',
-          offset: 20,
-          page: 1,
-          keywords: query,
-        },
+      const res = await circleMapApi.searchPlaceAround({
+        location: props.currentLocation,
+        radius: 30000,
+        offset: 20,
+        page: 1,
+        keywords: query,
       })
 
-      locationOptions.value = (res.data.pois || []).map((item) => ({
+      locationOptions.value = (res.data?.pois || []).map((item) => ({
         value: item.name,
         label: item.name,
         location: item.location,

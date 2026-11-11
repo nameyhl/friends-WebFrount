@@ -73,8 +73,7 @@ npm run dev
 
 | 前缀 | 目标 | 用途 |
 | --- | --- | --- |
-| `/api` | `http://localhost:3001` | 后端业务接口 |
-| `/map` | `https://restapi.amap.com/v3` | 高德地图 API |
+| `/api` | `http://localhost:3001` | 后端业务接口（含高德逆地理/附近搜索代理） |
 | `/file` | `http://localhost:2912` | 文件服务 |
 
 ### 请求拦截说明

@@ -1,10 +1,10 @@
 <script setup>
 import FileApi from '@/api/file.js'
-import { ref, watch, onUnmounted } from 'vue'
-import stores from '@/stores/index.js'
+import { ref, watch, onUnmounted, computed } from 'vue'
+import { useRouter } from 'vue-router'
 import ImgList from '@/components/fsImg/imgList.vue'
 import dayjs from 'dayjs'
-const circleStore = stores.useCircleStore()
+const router = useRouter()
 
 const timeList = ref([])
 const isLoading = ref(true)
@@ -86,34 +86,76 @@ onUnmounted(() => {
 watch(active, () => {
   getImgList()
 })
+
+const activeDate = computed(() => {
+  const value = timeList.value[active.value - 1]
+  return value ? dayjs(value).format('YYYY-MM-DD') : ''
+})
+
+// A23：活动照片分组标记来源（同一天同一地址仍归为一组，不拆块）
+const enrichedList = computed(() =>
+  imgList.value.map((item) => {
+    const act = (item.file || []).find((file) => file.source === 'activity')
+    return {
+      ...item,
+      source: act ? 'activity' : 'point',
+      activityId: act?.activityId || '',
+      activityName: act?.activityName || '',
+    }
+  }),
+)
+
+const toActivity = (id) => {
+  if (!id) return
+  router.push({ path: '/activity', query: { activityId: id } })
+}
 </script>
 
 <template>
-  <div class="flex-column fs-content" v-loading="isLoading">
+  <div class="timeRecallView flex-column" v-loading="isLoading">
+    <div class="headRow">
+      <div>
+        <div class="pageTitle">时间回忆</div>
+        <div class="pageSub">那些一起走过的日子，按时间轴慢慢翻</div>
+      </div>
+      <div class="spacer"></div>
+      <span v-if="timeList.length" class="rangeTag">
+        {{ timeList[timeList.length - 1] }} → {{ timeList[0] }}
+      </span>
+    </div>
+
     <el-empty v-if="!isLoading && timeList.length === 0" description="暂无记录" />
     <template v-else-if="timeList.length > 0">
-      <div class="timeRecallBody flex-column">
-        <div class="timeRecallHeader">
-          <el-steps :active="active" finish-status="success">
-            <el-step
-              v-for="(item, index) in timeList"
-              :key="index"
-              @click="clickStep(index)"
-              :title="item"
-            />
-          </el-steps>
-        </div>
-        <el-empty v-if="!isLoading && imgList.length === 0" description="暂无图片" />
-        <div
-          v-else-if="imgList.length > 0"
-          class="timeRecallContent flex-1"
-          :class="{ 'fs-animation': isAnimation }"
+      <div class="pillRow">
+        <button
+          v-for="(item, index) in timeList"
+          :key="index"
+          class="pill"
+          :class="{ on: active === index + 1 }"
+          @click="clickStep(index)"
         >
-          <div v-for="(item, index) in imgList" :key="index">
-            <div class="timeRecallContentTitle">
-              {{ item.uploaderName }}在{{ item.address }}上传了{{ item.file.length }}张图片
+          {{ item }}
+        </button>
+      </div>
+
+      <div class="timeRecallContent flex-1" :class="{ 'fs-animation': isAnimation }">
+        <el-empty v-if="!isLoading && imgList.length === 0" description="这一天还没有照片" />
+        <div v-else-if="imgList.length > 0" class="tl">
+          <div v-for="(item, index) in enrichedList" :key="index" class="tlItem">
+            <div class="tlDate" :class="{ sage: index % 2 === 1 }">
+              {{ activeDate }} · {{ item.address }}
             </div>
-            <ImgList :imgItem="item" :showAddBtn="false" />
+            <div class="tlCard">
+              <b>{{ item.uploaderName }}在{{ item.address }}上传了{{ item.file.length }}张图片</b>
+              <p v-if="item.source === 'activity'" class="tlSource">
+                来自活动
+                <a class="tlSourceLink" @click="toActivity(item.activityId)"
+                  >《{{ item.activityName }}》</a
+                >
+              </p>
+              <p class="tlDesc">点击照片可以查看当天完整故事</p>
+              <ImgList :imgItem="item" :showAddBtn="false" />
+            </div>
           </div>
         </div>
       </div>
@@ -122,31 +164,163 @@ watch(active, () => {
 </template>
 
 <style scoped lang="scss">
-.timeRecallBody {
-  padding: 5px;
+.timeRecallView {
   height: 100%;
+  overflow: hidden;
 }
 
-.timeRecallHeader {
-  height: 50px;
-  padding: 5px;
-  --el-color-success: #8b79a6;
-  --el-text-color-primary: #5c4b75;
-  --el-text-color-placeholder: #5c4b75;
+.headRow {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 18px;
 }
-.el-step.is-horizontal {
+
+.pageTitle {
+  font-family: var(--display);
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: var(--ink);
+}
+
+.pageSub {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.rangeTag {
+  padding: 3px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  background-color: #fbf1dc;
+  color: #9a6e17;
+}
+
+.pillRow {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 22px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  flex-shrink: 0;
+}
+
+.pill {
+  flex-shrink: 0;
+  padding: 7px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background-color: #fff;
   cursor: pointer;
+  font-family: var(--body);
+  font-size: 13px;
+  color: var(--ink-2);
+  transition: 0.18s;
+
+  &:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  &.on {
+    background-color: var(--ink);
+    border-color: var(--ink);
+    color: #fff6ec;
+  }
 }
 
 .timeRecallContent {
-  overflow: auto;
+  overflow-y: auto;
+  padding-right: 4px;
 }
-// timeRecallContent的动画
+
+.tl {
+  position: relative;
+  max-width: 900px;
+  padding-left: 30px;
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: 9px;
+    top: 8px;
+    bottom: 8px;
+    width: 2px;
+    background-color: var(--line);
+  }
+}
+
+.tlItem {
+  position: relative;
+  margin-bottom: 26px;
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: -27px;
+    top: 8px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background-color: var(--accent);
+    border: 3px solid var(--accent-soft);
+  }
+}
+
+.tlDate {
+  font-family: var(--display);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--accent-deep);
+
+  &.sage {
+    color: var(--sage);
+  }
+}
+
+.tlCard {
+  margin-top: 10px;
+  padding: 18px 20px;
+  background-color: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+
+  b {
+    font-size: 15px;
+    color: var(--ink);
+  }
+}
+
+.tlSource {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.tlSourceLink {
+  color: var(--accent);
+  cursor: pointer;
+  border-bottom: 1px dashed currentColor;
+}
+
+.tlDesc {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
 .fs-animation {
   animation: timeRecallContent 1s ease-in-out;
 }
 
-// timeRecllContent的动画
 @keyframes timeRecallContent {
   0% {
     opacity: 0;

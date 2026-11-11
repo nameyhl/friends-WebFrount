@@ -67,7 +67,6 @@ const collectFormRef = ref(null)
 const submitForm = () => {
   collectFormRef.value.validate(async (valid) => {
     if (valid) {
-      console.log(storeStore.circleMapId)
       // 添加到收藏
       const data = {
         ...storeDetail.value,
@@ -76,7 +75,6 @@ const submitForm = () => {
         circleMapId: storeStore.currentCircleMap.id,
         partner: collectForm.value.partner.join(','),
       }
-      console.log(data)
       storeApi.addCollect(data).then(() => {
         ElMessage.success('添加成功')
         closeDialog()
@@ -121,134 +119,111 @@ const submitRating = () => {
     closeRadingDialg()
   })
 }
+
+// 店铺照片
+const storePhotos = computed(() => {
+  try {
+    return JSON.parse(storeDetail.value?.photos || '[]')
+  } catch (err) {
+    return []
+  }
+})
 </script>
 <template>
   <div class="store-detail flex-column">
-    <div class="detail-header">
-      <div class="leftBox">
-        <!-- 返回按钮 -->
-        <div class="back-btn" @click="goBack">
-          <el-icon><ArrowLeft /></el-icon>返回店铺列表
-        </div>
-      </div>
-      <div class="centerBox">
-        <span>{{ storeDetail?.name || '未设置' }}</span>
-      </div>
-      <div class="rightBox">
-        <el-button v-if="!isLightStore" type="primary" style="float: right" @click="openDialog"
-          >添加收藏</el-button
-        >
-        <el-button v-else type="primary" style="float: right" @click="openRatingDialog"
-          >店铺打分</el-button
-        >
+    <div class="detailHeader">
+      <button class="backBtn" @click="goBack">
+        <el-icon><ArrowLeft /></el-icon>返回店铺列表
+      </button>
+      <div class="detailTitle">{{ storeDetail?.name || '未设置' }}</div>
+      <div class="headerActions">
+        <el-button v-if="!isLightStore" type="primary" @click="openDialog">添加收藏</el-button>
+        <el-button v-else type="primary" @click="openRatingDialog">店铺打分</el-button>
       </div>
     </div>
-    <div class="detail-content flex-1">
-      <div class="detail-table">
-        <el-row class="fs-row">
-          <el-col class="label" :span="6">
-            <span>营业时间：</span>
-          </el-col>
-          <el-col class="value" :span="6">
+
+    <div class="detailContent flex-1">
+      <div class="infoCard">
+        <div class="infoGrid">
+          <div class="infoItem">
+            <span class="label">营业时间</span>
             <SmartTooltip :content="storeDetail?.opentime || '未设置'">
-              <span>{{ storeDetail?.opentime || '未设置' }}</span>
+              <span class="value">{{ storeDetail?.opentime || '未设置' }}</span>
             </SmartTooltip>
-          </el-col>
-          <el-col class="label" :span="6">
-            <span>评分：</span>
-          </el-col>
-          <el-col class="value" :span="6">
-            <span
-              ><el-rate
-                v-model="storeDetail.rating"
-                disabled
-                show-score
-                text-color="#ff9900"
-                score-template="{value}"
-            /></span>
-          </el-col>
-        </el-row>
-        <el-row class="fs-row">
-          <el-col class="label" :span="6">
-            <span>地址：</span>
-          </el-col>
-          <el-col class="value" :span="6">
-            <SmartTooltip :content="storeDetail?.address || '未设置'">
-              <span>{{ storeDetail?.address || '未设置' }}</span>
-            </SmartTooltip>
-          </el-col>
-          <el-col class="label" :span="6">
-            <span>推荐指数：</span>
-          </el-col>
-          <el-col class="value" :span="6">
-            <span>{{ storeDetail?.recommendIndex || '暂未推荐' }}</span>
-          </el-col>
-        </el-row>
-        <el-row class="fs-row">
-          <el-col class="label" :span="6">
-            <span>标签：</span>
-          </el-col>
-          <el-col class="value" :span="18">
-            <div v-if="storeDetail?.tags.length > 0">
-              <el-tag
-                style="margin-right: 5px"
-                v-for="item in storeDetail?.tags.split(',')"
-                :key="item"
-                type="primary"
-                >{{ item }}</el-tag
-              >
-            </div>
-            <div v-else>
-              <el-tag style="margin-right: 5px" :key="item" type="primary">暂无标签</el-tag>
-            </div>
-          </el-col>
-        </el-row>
-        <el-row v-if="isLightStore" class="fs-row">
-          <el-col class="label" :span="6">
-            <span>评价：</span>
-          </el-col>
-          <el-col class="value" :span="18">
-            <SmartTooltip :content="storeDetail?.comment || '未设置'">
-              <span>{{ storeDetail?.comment || '未设置' }}</span>
-            </SmartTooltip>
-          </el-col>
-        </el-row>
-      </div>
-      <div class="detail-content-rating">
-        <div v-for="item in ratingList" :key="item.id" class="rating-item">
-          <div class="username">
-            {{ item?.nickname || item.username }}
           </div>
-          <div class="rating">
+          <div class="infoItem">
+            <span class="label">评分</span>
+            <el-rate
+              v-model="storeDetail.rating"
+              disabled
+              show-score
+              text-color="#e0a83e"
+              score-template="{value}"
+            />
+          </div>
+          <div class="infoItem">
+            <span class="label">地址</span>
+            <SmartTooltip :content="storeDetail?.address || '未设置'">
+              <span class="value">{{ storeDetail?.address || '未设置' }}</span>
+            </SmartTooltip>
+          </div>
+          <div class="infoItem">
+            <span class="label">推荐指数</span>
+            <span class="value">{{ storeDetail?.recommendIndex || '暂未推荐' }}</span>
+          </div>
+          <div class="infoItem wide">
+            <span class="label">标签</span>
+            <div v-if="storeDetail?.tags" class="tagRow">
+              <span v-for="item in storeDetail.tags.split(',')" :key="item" class="tag">
+                {{ item }}
+              </span>
+            </div>
+            <span v-else class="value">暂无标签</span>
+          </div>
+          <div v-if="isLightStore" class="infoItem wide">
+            <span class="label">评价</span>
+            <SmartTooltip :content="storeDetail?.comment || '未设置'">
+              <span class="value">{{ storeDetail?.comment || '未设置' }}</span>
+            </SmartTooltip>
+          </div>
+        </div>
+      </div>
+
+      <div v-if="isLightStore" class="section">
+        <div class="sectionTitle">朋友们的评分</div>
+        <div v-if="ratingList.length" class="ratingList">
+          <div v-for="item in ratingList" :key="item.id" class="ratingItem">
+            <div class="username">{{ item?.nickname || item.username }}</div>
             <el-rate
               v-if="item.rating"
               v-model="item.rating"
               disabled
               show-score
-              text-color="#ff9900"
+              text-color="#e0a83e"
               score-template="{value}"
             />
-            <span v-else>未评分</span>
+            <span v-else class="muted">未评分</span>
           </div>
         </div>
+        <div v-else class="muted">还没有人评分</div>
       </div>
-      <div class="detail-content-img">
-        <img
-          v-for="item in JSON.parse(storeDetail?.photos)"
-          width="100%"
-          :key="item.url"
-          :src="item.url"
-          alt=""
-        />
+
+      <div class="section">
+        <div class="sectionTitle">店铺照片</div>
+        <div v-if="storePhotos.length" class="photoGrid">
+          <img v-for="item in storePhotos" :key="item.url" :src="item.url" alt="" />
+        </div>
+        <div v-else class="muted">暂无照片</div>
       </div>
     </div>
   </div>
+
   <el-dialog v-model="collectDialog" @close="closeDialog" title="添加收藏">
     <el-form :model="collectForm" :rules="collectRules" ref="collectFormRef" label-width="120px">
       <el-form-item label="推荐指数" prop="recommendIndex">
         <el-rate
           v-model="collectForm.recommendIndex"
-          text-color="#ff9900"
+          text-color="#e0a83e"
           score-template="{value}"
         />
       </el-form-item>
@@ -272,7 +247,7 @@ const submitRating = () => {
     </template>
   </el-dialog>
   <el-dialog width="300px" v-model="ratingDialog" @close="closeRadingDialg" title="打分">
-    <el-rate v-model="ratignCount" text-color="#ff9900" score-template="{value}" />
+    <el-rate v-model="ratignCount" text-color="#e0a83e" score-template="{value}" />
     <template #footer>
       <el-button @click="closeRadingDialg">取消</el-button>
       <el-button type="primary" @click="submitRating">确定</el-button>
@@ -281,88 +256,167 @@ const submitRating = () => {
 </template>
 <style scoped lang="scss">
 .store-detail {
-  padding: 20px;
+  padding: 0 4px 0 0;
   height: 100%;
   overflow: hidden;
 }
-.detail-header {
+
+.detailHeader {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  height: 40px;
-  div {
-    flex: 1;
-    align-items: center;
+  gap: 16px;
+  padding-bottom: 18px;
+  flex-shrink: 0;
+}
+
+.backBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background-color: #fff;
+  color: var(--ink-2);
+  font-family: var(--body);
+  font-size: 13px;
+  cursor: pointer;
+  transition: 0.18s;
+
+  &:hover {
+    border-color: var(--accent);
+    color: var(--accent);
   }
 }
-.detail-content {
-  overflow: auto;
+
+.detailTitle {
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: var(--ink);
 }
-.back-btn {
-  border: 1px solid #ccc;
-  padding: 5px 10px;
-  cursor: pointer;
-  width: 120px;
+
+.headerActions {
+  margin-left: auto;
 }
-.centerBox {
-  text-align: center;
+
+.detailContent {
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.infoCard {
+  padding: 20px 22px;
+  background-color: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.infoGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 2px 32px;
+}
+
+.infoItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px dashed var(--line);
+
+  &.wide {
+    grid-column: 1 / -1;
+  }
 }
 
 .label {
-  font-weight: bold;
-  text-align: center;
-  height: 40px;
-  line-height: 40px;
-  border-right: 1px solid #ccc;
-  border-left: 1px solid #ccc;
+  flex-shrink: 0;
+  width: 68px;
+  font-size: 13px;
+  color: var(--ink-3);
 }
+
 .value {
-  height: 40px;
-  padding-left: 10px;
-  line-height: 40px;
+  font-size: 13px;
+  color: var(--ink);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.detail-table {
-  margin: 20px 0;
-}
-.fs-row {
-  border-bottom: 1px solid #ccc;
-  border-right: 1px solid #ccc;
-  &:first-child {
-    border-top: 1px solid #ccc;
-  }
-  margin: 0;
+.tagRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
-.detail-content-img {
-  width: 80%;
-  margin: 0 auto;
-}
-.detail-content-rating {
-  width: 80%;
-  margin: 20px auto;
-}
-.rating-item {
-  border-bottom: 1px solid #ccc;
-  border-left: 1px solid #ccc;
-  height: 40px;
-  line-height: 40px;
-  border-right: 1px solid #ccc;
-  display: grid;
-  grid-template-columns: 3fr 13fr;
-  &:first-child {
-    border-top: 1px solid #ccc;
-  }
-}
-.username {
-  border-right: 1px solid #ccc;
-  text-align: center;
+.tag {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 11px;
   font-weight: 500;
+  background-color: var(--accent-soft);
+  color: var(--accent-deep);
 }
-.rating {
-  padding-left: 20px;
+
+.section {
+  margin-top: 18px;
+  padding: 20px 22px;
+  background-color: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.sectionTitle {
+  margin-bottom: 14px;
+  font-family: var(--display);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.ratingList {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px;
+}
+
+.ratingItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+}
+
+.username {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.muted {
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.photoGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+
+  img {
+    width: 100%;
+    height: 180px;
+    object-fit: cover;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    display: block;
+  }
 }
 </style>

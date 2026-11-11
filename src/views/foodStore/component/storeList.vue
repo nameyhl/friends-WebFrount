@@ -1,5 +1,6 @@
 <script setup>
 import { ref, watch } from 'vue'
+import { Search, Plus } from '@element-plus/icons-vue'
 import StoreCard from '@/views/foodStore/component/storeCard.vue'
 import storeApi from '@/api/store.js'
 import stores from '@/stores'
@@ -9,17 +10,21 @@ const storeStore = stores.useStoreStore()
 const searchForm = ref({
   nameName: '',
 })
-const searchFormRef = ref(null)
 
 const submitSearchForm = () => {
   console.log(searchForm.value)
 }
 const resetSearchForm = () => {
-  searchFormRef.value.resetFields()
+  searchForm.value.nameName = ''
+  submitSearchForm()
 }
 
 const clickAddBtn = () => {
   storeStore.setStoreType('addStore')
+}
+
+const clickVoteBtn = () => {
+  storeStore.setStoreType('foodVote')
 }
 
 const storeList = ref([])
@@ -55,24 +60,21 @@ watch(
 <template>
   <div class="storeList flex-column" v-loading="isLoading">
     <div class="listHeader">
-      <el-row gutter="24">
-        <el-col :span="12">
-          <el-form :model="searchForm" ref="searchFormRef" :inline="true" class="demo-form-inline">
-            <el-form-item label="店铺名称" prop="nameName">
-              <el-input v-model="searchForm.nameName" placeholder="请输入店铺名称" />
-            </el-form-item>
-            <el-form-item>
-              <el-space>
-                <el-button type="primary" @click="submitSearchForm">查询</el-button>
-                <el-button type="primary" @click="resetSearchForm">重置</el-button>
-              </el-space>
-            </el-form-item>
-          </el-form>
-        </el-col>
-        <el-col style="text-align: right" :span="12">
-          <el-button type="primary" @click="clickAddBtn">新增店铺</el-button>
-        </el-col>
-      </el-row>
+      <el-input
+        v-model="searchForm.nameName"
+        class="searchInput"
+        placeholder="搜索店铺名称"
+        clearable
+      >
+        <template #prefix>
+          <el-icon><Search /></el-icon>
+        </template>
+      </el-input>
+      <el-button @click="submitSearchForm">查询</el-button>
+      <el-button text @click="resetSearchForm">重置</el-button>
+      <div class="spacer"></div>
+      <el-button @click="clickVoteBtn">约饭投票</el-button>
+      <el-button type="primary" :icon="Plus" @click="clickAddBtn">新增店铺</el-button>
     </div>
     <div class="list-content flex-1">
       <StoreCard :storeList="storeList" />
@@ -84,13 +86,25 @@ watch(
   height: 100%;
   overflow: hidden;
 }
+
 .listHeader {
-  height: 50px;
-  line-height: 50px;
-  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 0 16px;
+  flex-shrink: 0;
 }
+
+.searchInput {
+  width: 220px;
+}
+
+.spacer {
+  flex: 1;
+}
+
 .list-content {
-  padding: 10px;
-  overflow: auto;
+  overflow-y: auto;
+  padding-right: 4px;
 }
 </style>

@@ -8,28 +8,28 @@ const handleBack = () => {
 </script>
 <template>
   <div class="fs-goback" @click="handleBack">
-    <el-icon style="margin-right: 5px"><DArrowLeft /></el-icon>
-    <p>返回上级</p>
+    <el-icon><DArrowLeft /></el-icon>
+    <span>返回</span>
   </div>
 </template>
 <style scoped lang="scss">
 .fs-goback {
-  width: 120px;
-  height: 45px;
-  line-height: 45px;
-  padding: 0;
-  font-size: 16px;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  border-radius: 5px;
+  gap: 6px;
+  height: 36px;
+  padding: 0 16px;
+  font-size: 13px;
+  color: var(--ink-2);
+  background-color: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
   cursor: pointer;
-  background-color: var(--el-color-primary);
-  color: var(--el-color-primary-light-9);
+  transition: 0.18s;
 
   &:hover {
-    background-color: var(--el-color-primary-light-9);
-    color: var(--el-color-primary);
+    color: var(--accent);
+    border-color: var(--accent);
   }
 }
 </style>

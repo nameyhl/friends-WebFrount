@@ -1,8 +1,19 @@
 <script setup>
-import { ref, computed, onMounted, nextTick } from 'vue'
+import { ref, computed, onMounted, nextTick, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import dayjs from 'dayjs'
-import { Clock, Location, User, Calendar, Document, Expand } from '@element-plus/icons-vue'
+import {
+  Clock,
+  Location,
+  User,
+  Calendar,
+  Document,
+  Expand,
+  Picture,
+} from '@element-plus/icons-vue'
+import stores from '@/stores/index.js'
 import ActivityMap from './ActivityMap.vue'
+import ActivityAlbum from './ActivityAlbum.vue'
 import ImgPreview from '@/components/fsImg/imgPreview.vue'
 
 const props = defineProps({
@@ -11,6 +22,19 @@ const props = defineProps({
     default: () => ({}),
   },
 })
+
+const router = useRouter()
+const userStore = stores.useUserStore()
+
+const albumRef = ref(null)
+const photoCount = ref(Number(props.activity.photoCount) || 0)
+
+watch(
+  () => props.activity.photoCount,
+  (value) => {
+    photoCount.value = Number(value) || 0
+  },
+)
 
 const now = ref(new Date())
 
@@ -35,16 +59,32 @@ const largeMapRef = ref(null)
 const mapDialogVisible = ref(false)
 
 const creatorName = computed(() => {
-  return props.activity.creatorNickname || props.activity.creatorUsername || '-'
+  return (
+    props.activity.creatorName || props.activity.creatorNickname || props.activity.creatorUsername || '-'
+  )
 })
 
 const creatorAvatar = computed(() => {
+  if (props.activity.creatorAvatar) return props.activity.creatorAvatar
   const invitees = props.activity.invitees || []
   const creator = invitees.find(
     (i) => i.userId === props.activity.creator || i.id === props.activity.creator,
   )
   return creator?.avatar || ''
 })
+
+// 当前用户是否活动成员（创建者或被邀请人），决定能否上传照片
+const canUpload = computed(() => {
+  const uid = userStore.user?.id
+  if (!uid) return false
+  if (props.activity.creator === uid) return true
+  return (props.activity.invitees || []).some((item) => (item.userId || item.id) === uid)
+})
+
+const toMapPoint = () => {
+  if (!props.activity.mapPointId) return
+  router.push({ path: '/friendsMap', query: { pointId: props.activity.mapPointId } })
+}
 
 const startTimeStr = computed(() =>
   props.activity.startTime ? dayjs(props.activity.startTime).format('YYYY-MM-DD HH:mm') : '-',
@@ -59,18 +99,23 @@ const createdAtStr = computed(() =>
 const inviteeList = computed(() => {
   const list = props.activity.invitees || []
   return list.map((item) => {
-    const displayName = item.nickname || item.username
-    let statusText = ''
-    let statusType = ''
-    if (isActivityStarted.value) {
-      // 活动已开始：看 isCome
-      statusText = item.isCome === 1 ? '已到达' : '未到达'
-      statusType = item.isCome === 1 ? 'success' : 'warning'
-    } else {
-      // 活动未开始：看 isReading
-      statusText = item.isReading === 1 ? '已读' : '未读'
-      statusType = item.isReading === 1 ? 'success' : 'info'
-    }
+    const displayName = item.userName || item.nickname || item.username || ''
+    const started = isActivityStarted.value
+    // 活动已开始看 isCome，未开始看 isReading
+    const statusText = started
+      ? item.isCome === 1
+        ? '已到达'
+        : '未到达'
+      : item.isReading === 1
+        ? '已读'
+        : '未读'
+    const statusType = started
+      ? item.isCome === 1
+        ? 'success'
+        : 'warning'
+      : item.isReading === 1
+        ? 'success'
+        : 'info'
     return {
       ...item,
       displayName,
@@ -165,10 +210,15 @@ onMounted(() => {
           <el-icon><Location /></el-icon>
           活动位置
         </span>
-        <el-button type="primary" link>
-          <el-icon><Expand /></el-icon>
-          点击放大
-        </el-button>
+        <div class="map-actions">
+          <el-button v-if="activity.mapPointId" type="primary" link @click.stop="toMapPoint">
+            在地图中查看
+          </el-button>
+          <el-button type="primary" link>
+            <el-icon><Expand /></el-icon>
+            点击放大
+          </el-button>
+        </div>
       </div>
       <div class="detail-map-small">
         <ActivityMap
@@ -191,6 +241,29 @@ onMounted(() => {
       </div>
     </div>
 
+    <!-- 活动相册（仅活动成员可见，与 A20 权限一致） -->
+    <div class="detail-section" v-if="canUpload">
+      <div class="section-title">
+        <el-icon><Picture /></el-icon>
+        <span>活动相册{{ photoCount ? ` (${photoCount})` : '' }}</span>
+        <el-button
+          v-if="canUpload"
+          type="primary"
+          link
+          class="title-action"
+          @click="albumRef?.openPicker()"
+        >
+          上传照片
+        </el-button>
+      </div>
+      <ActivityAlbum
+        ref="albumRef"
+        :activity-id="String(activity.id || '')"
+        :can-upload="canUpload"
+        @update:total="photoCount = $event"
+      />
+    </div>
+
     <!-- 邀请人员 -->
     <div class="detail-section" v-if="inviteeList.length">
       <div class="section-title">
@@ -202,7 +275,7 @@ onMounted(() => {
       <div class="invitee-list">
         <div
           v-for="item in inviteeList"
-          :key="item.id"
+          :key="item.userId || item.id"
           class="invitee-item"
           :class="'invitee-' + item.statusType"
         >
@@ -231,9 +304,7 @@ onMounted(() => {
     </el-dialog>
 
     <!-- 封面预览 -->
-    <div v-if="showCoverPreview" class="cover-preview-overlay">
-      <ImgPreview :imgPath="coverUrl" @close="closeCoverPreview" />
-    </div>
+    <ImgPreview v-if="showCoverPreview" :imgPath="coverUrl" @close="closeCoverPreview" />
   </div>
 </template>
 <style scoped lang="scss">
@@ -249,10 +320,11 @@ onMounted(() => {
 .detail-cover {
   position: relative;
   width: 100%;
-  height: 300px;
-  border-radius: 10px;
+  height: 280px;
+  border-radius: 14px;
   overflow: hidden;
-  background: #f5f5f5;
+  border: 1px solid var(--line);
+  background: var(--paper);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -297,18 +369,19 @@ onMounted(() => {
   align-items: center;
   gap: 10px;
   padding: 12px 16px;
-  background: #f5f7fa;
-  border-radius: 8px;
+  background: var(--paper);
+  border: 1px dashed var(--line);
+  border-radius: 12px;
   .creator-name {
     font-weight: 600;
-    color: #303133;
+    color: var(--ink);
     font-size: 14px;
   }
   .creator-time {
     display: flex;
     align-items: center;
     gap: 4px;
-    color: #909399;
+    color: var(--ink-3);
     font-size: 13px;
     margin-left: auto;
   }
@@ -316,9 +389,10 @@ onMounted(() => {
 
 /* 信息卡片 */
 .detail-info-card {
-  background: #f5f7fa;
+  background: var(--paper);
+  border: 1px solid var(--line);
   padding: 16px 20px;
-  border-radius: 8px;
+  border-radius: 12px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -329,23 +403,23 @@ onMounted(() => {
   gap: 8px;
   font-size: 14px;
   .el-icon {
-    color: #409eff;
+    color: var(--accent);
     font-size: 16px;
   }
   .info-label {
-    color: #909399;
+    color: var(--ink-3);
     min-width: 70px;
   }
   .info-value {
-    color: #303133;
+    color: var(--ink);
     flex: 1;
   }
 }
 
 /* 地图区域 */
 .detail-map-section {
-  border: 1px solid #ebeef5;
-  border-radius: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
   overflow: hidden;
 }
 .map-header {
@@ -353,7 +427,7 @@ onMounted(() => {
   align-items: center;
   justify-content: space-between;
   padding: 10px 16px;
-  background: #f5f7fa;
+  background: var(--paper);
   cursor: pointer;
   .map-title {
     display: flex;
@@ -361,10 +435,15 @@ onMounted(() => {
     gap: 6px;
     font-size: 14px;
     font-weight: 600;
-    color: #303133;
+    color: var(--ink);
     .el-icon {
-      color: #409eff;
+      color: var(--accent);
     }
+  }
+  .map-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
   }
 }
 .detail-map-small {
@@ -392,17 +471,21 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 15px;
-  font-weight: 600;
-  color: #303133;
+  font-family: var(--display);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
   padding-bottom: 8px;
-  border-bottom: 1px solid #ebeef5;
+  border-bottom: 1px dashed var(--line);
   .el-icon {
-    color: #409eff;
+    color: var(--accent);
+  }
+  .title-action {
+    margin-left: auto;
   }
 }
 .section-content {
-  color: #606266;
+  color: var(--ink-2);
   font-size: 14px;
   line-height: 1.8;
 }
@@ -422,13 +505,13 @@ onMounted(() => {
   align-items: center;
   gap: 8px;
   padding: 6px 12px 6px 6px;
-  background: #f5f7fa;
+  background: var(--paper);
   border-radius: 20px;
   border: 1px solid transparent;
   transition: border-color 0.2s;
   .invitee-name {
     font-size: 13px;
-    color: #606266;
+    color: var(--ink-2);
   }
   .invitee-status {
     margin-left: 4px;
@@ -436,18 +519,18 @@ onMounted(() => {
 }
 /* 已读/已到达：绿色边框 */
 .invitee-success {
-  border-color: #67c23a;
-  background: #f0f9eb;
+  border-color: #bcd4be;
+  background: var(--sage-soft);
 }
 /* 未读：灰色边框 */
 .invitee-info {
-  border-color: #d3d4d6;
-  background: #f4f4f5;
+  border-color: var(--line);
+  background: #f4efe7;
 }
 /* 未到达：橙色边框 */
 .invitee-warning {
-  border-color: #e6a23c;
-  background: #fdf6ec;
+  border-color: #efd9a8;
+  background: #fbf1dc;
 }
 
 /* 放大地图弹窗 */
@@ -462,19 +545,5 @@ onMounted(() => {
     min-height: unset;
     height: 70vh;
   }
-}
-
-/* 封面预览遮罩 */
-.cover-preview-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-color: rgba(0, 0, 0, 0.5);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 9999;
 }
 </style>

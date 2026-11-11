@@ -1,7 +1,7 @@
 <script setup>
-import { onBeforeUnmount, onMounted, nextTick, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, nextTick, ref, watch } from 'vue'
 import { dayjs, ElMessage } from 'element-plus'
-import { ArrowDown, UserFilled } from '@element-plus/icons-vue'
+import { ArrowDown } from '@element-plus/icons-vue'
 import WebSocketUtil from '@/utils/ws.util.js'
 import DBUtil from '@/utils/db.util.js'
 
@@ -26,6 +26,7 @@ const onlineUsers = ref([])
 const isAtBottom = ref(true) // 是否在底部
 const showBackToBottom = ref(false) // 是否显示回到底部按钮
 const initLoading = ref(true) // 初始化加载中
+const wsKicked = ref(false) // 账号是否已被其他页面顶替
 let isUserScrolling = false // 用户是否正在手动滚动
 let scrollTimer = null // 滚动计时器
 let resizeObserver = null
@@ -120,6 +121,17 @@ const initWs = () => {
     console.error('错误:', error)
   }
 
+  // 同一账号在其他页面登录，当前连接已被服务端断开
+  wsUtil.onKicked = (data) => {
+    wsKicked.value = true
+    ElMessage({
+      message: data?.content || '账号已在其他地方登录',
+      type: 'error',
+      duration: 0,
+      showClose: true,
+    })
+  }
+
   wsUtil.connect().then(() => {
     wsUtil.sendTyping(true)
   })
@@ -132,6 +144,11 @@ const initDB = async () => {
 
 // ============ 发送消息 ============
 const sendMessage = (message) => {
+  if (wsKicked.value) {
+    ElMessage.warning('账号已在其他地方登录，当前页面已断开')
+    return
+  }
+
   if (!message || message.trim() === '') {
     ElMessage.warning('请输入消息内容')
     return
@@ -219,109 +236,303 @@ onBeforeUnmount(() => {
   clearTimeout(scrollTimer)
 })
 
-// ============ 查看在线用户 ============
-const drawerVisible = ref(false)
-const openDrawer = () => {
-  drawerVisible.value = true
+// ============ 展示辅助 ============
+const avatarPalette = [
+  'linear-gradient(135deg, #7a9e7e, #a8c2a8)',
+  'linear-gradient(135deg, #8fa6c9, #b9cde8)',
+  'linear-gradient(135deg, #d96c3f, #e0a83e)',
+  'linear-gradient(135deg, #b98d7a, #d9b28c)',
+]
+
+const avatarStyle = (name = '') => {
+  let hash = 0
+  for (let i = 0; i < name.length; i++) {
+    hash += name.charCodeAt(i)
+  }
+  return { background: avatarPalette[hash % avatarPalette.length] }
 }
+
+const avatarText = (name = '') => name.slice(0, 1) || '友'
+
+const showTime = (timestamp) => {
+  const time = dayjs(timestamp)
+  return time.isSame(dayjs(), 'day')
+    ? time.format('HH:mm')
+    : time.format('MM-DD HH:mm')
+}
+
+const onlineCount = computed(() => onlineUsers.value.length)
 </script>
 
 <template>
-  <div class="fs-content fs-chatHome">
-    <el-splitter layout="vertical">
-      <el-splitter-panel>
-        <div class="messageListWrapper" v-loading="initLoading">
-          <div class="messageListContent" ref="messageContent">
-            <div
-              v-for="item in messageList"
-              :key="item.id"
-              class="messageBox"
-              :class="selfId == item.userId ? 'selfBox' : ''"
-            >
-              <div class="messageTop">
-                <p class="userName">{{ item.username }}</p>
-                <p class="timeBox">{{ dayjs(item.timestamp).format('YYYY-MM-DD HH:mm:ss') }}</p>
-              </div>
-              <p class="messageContent">{{ item.content }}</p>
-            </div>
-          </div>
-
-          <!-- 回到底部按钮 -->
-          <transition name="fade-slide">
-            <div v-if="showBackToBottom" class="back-to-bottom-btn" @click="backToBottom">
-              <el-icon><ArrowDown /></el-icon>
-              <span>回到底部</span>
-            </div>
-          </transition>
+  <div class="chatView">
+    <div class="chatSide">
+      <div class="sideTitle">
+        在线成员
+        <span class="tag">{{ onlineCount }}</span>
+      </div>
+      <div v-if="onlineUsers.length === 0" class="sideEmpty">暂时只有你在这里</div>
+      <div v-for="(user, index) in onlineUsers" :key="index" class="member">
+        <div class="memberAvatar" :style="avatarStyle(user.username)">
+          {{ avatarText(user.username) }}
+          <span class="onlineDot"></span>
         </div>
-      </el-splitter-panel>
-
-      <el-splitter-panel class="chatInput">
-        <el-input
-          class="chatInput-input"
-          type="textarea"
-          v-model="inputValue"
-          placeholder="请输入"
-          clearable
-          @keydown.enter.prevent="sendMessage(inputValue)"
-        />
-        <div class="bottom-tools-box">
-          <div class="input-tool">
-            <el-tooltip class="item" effect="dark" content="查看在线用户" placement="top">
-              <el-icon @click="openDrawer"><UserFilled /></el-icon>
-            </el-tooltip>
-          </div>
-          <div class="input-bottom">
-            <el-button type="primary" @click="sendMessage(inputValue)">发送</el-button>
-          </div>
-        </div>
-      </el-splitter-panel>
-    </el-splitter>
-    <el-drawer v-model="drawerVisible" :with-header="false" direction="btt" resizable>
-      <div class="userList">
-        <div v-for="(user, index) in onlineUsers" :key="index" class="userItem">
-          {{ user.username }}
+        <div class="memberMeta">
+          <b>{{ user.username }}</b>
+          <span>在线</span>
         </div>
       </div>
-    </el-drawer>
+    </div>
+
+    <div class="chatMain">
+      <div class="messageListWrapper" v-loading="initLoading">
+        <div class="messageListContent" ref="messageContent">
+          <div v-if="messageList.length === 0" class="chatEmpty">
+            还没有消息，先打个招呼吧
+          </div>
+          <div
+            v-for="item in messageList"
+            :key="item.id"
+            class="msg"
+            :class="{ me: selfId == item.userId }"
+          >
+            <div class="ava" :style="avatarStyle(item.username)">
+              {{ avatarText(item.username) }}
+            </div>
+            <div class="msgBody">
+              <div class="meta">
+                {{ item.username }} · {{ showTime(item.timestamp) }}
+              </div>
+              <div class="bubble">{{ item.content }}</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 回到底部按钮 -->
+        <transition name="fade-slide">
+          <div v-if="showBackToBottom" class="back-to-bottom-btn" @click="backToBottom">
+            <el-icon><ArrowDown /></el-icon>
+            <span>回到底部</span>
+          </div>
+        </transition>
+      </div>
+
+      <div v-if="wsKicked" class="kickedTip">
+        账号已在其他地方登录，当前页面已断开
+      </div>
+
+      <div class="chatInputBar">
+        <el-input
+          class="chatTextarea"
+          type="textarea"
+          v-model="inputValue"
+          :placeholder="wsKicked ? '账号已在其他地方登录' : '说点什么…（Enter 发送）'"
+          :autosize="{ minRows: 1, maxRows: 4 }"
+          :disabled="wsKicked"
+          @keydown.enter.prevent="sendMessage(inputValue)"
+        />
+        <el-button
+          type="primary"
+          class="sendBtn"
+          :disabled="wsKicked"
+          @click="sendMessage(inputValue)"
+        >
+          发送
+        </el-button>
+      </div>
+    </div>
   </div>
 </template>
 
 <style scoped lang="scss">
-.fs-chatHome {
-  padding: 10px;
+.chatView {
+  display: flex;
   height: 100%;
-  box-sizing: border-box;
+  overflow: hidden;
+  background-color: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.chatSide {
+  width: 220px;
+  flex-shrink: 0;
+  padding: 20px 16px;
+  overflow-y: auto;
+  border-right: 1px solid var(--line);
+  background-color: rgba(250, 246, 239, 0.6);
+}
+
+.sideTitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 16px;
+  font-family: var(--display);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.tag {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-family: var(--body);
+  font-size: 11px;
+  font-weight: 500;
+  background-color: var(--sage-soft);
+  color: #4e6b52;
+}
+
+.sideEmpty {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.member {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+
+  &:hover {
+    background-color: #fff;
+  }
+}
+
+.memberAvatar {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.onlineDot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background-color: #5baa5e;
+  border: 2px solid #fff;
+}
+
+.memberMeta {
+  min-width: 0;
+
+  b {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  span {
+    display: block;
+    font-size: 11px;
+    color: var(--ink-3);
+  }
+}
+
+.chatMain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .messageListWrapper {
   position: relative;
-  height: 100%;
+  flex: 1;
+  min-height: 0;
   width: 100%;
 }
 
 .messageListContent {
+  box-sizing: border-box;
   height: 100%;
   overflow-y: auto;
-  padding-right: 5px;
+  padding: 24px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
 
-  // 美化滚动条
-  &::-webkit-scrollbar {
-    width: 6px;
-  }
+.chatEmpty {
+  margin: auto;
+  font-size: 13px;
+  color: var(--ink-3);
+}
 
-  &::-webkit-scrollbar-thumb {
-    background: #c1c1c1;
-    border-radius: 3px;
+.msg {
+  display: flex;
+  gap: 10px;
+  max-width: 70%;
+}
 
-    &:hover {
-      background: #a8a8a8;
-    }
-  }
+.msg.me {
+  align-self: flex-end;
+  flex-direction: row-reverse;
+}
 
-  &::-webkit-scrollbar-track {
-    background: transparent;
-  }
+.ava {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.msgBody {
+  min-width: 0;
+}
+
+.meta {
+  margin-bottom: 4px;
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.msg.me .msgBody {
+  text-align: right;
+}
+
+.bubble {
+  display: inline-block;
+  max-width: 100%;
+  padding: 10px 15px;
+  border-radius: 4px 16px 16px 16px;
+  background-color: #fff;
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 6px rgba(43, 38, 34, 0.04);
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ink);
+  word-wrap: break-word;
+  white-space: pre-wrap;
+}
+
+.msg.me .bubble {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  border-radius: 16px 4px 16px 16px;
 }
 
 // 回到底部按钮样式
@@ -333,30 +544,24 @@ const openDrawer = () => {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 16px;
-  background: #ffffff;
-  border: 1px solid #dcdfe6;
-  border-radius: 20px;
-  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+  padding: 7px 15px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  box-shadow: var(--shadow);
   cursor: pointer;
-  color: #409eff;
-  font-size: 14px;
+  color: var(--accent);
+  font-size: 13px;
   transition: all 0.3s ease;
   user-select: none;
   z-index: 10;
 
   &:hover {
-    background: #f5f7fa;
-    box-shadow: 0 4px 16px 0 rgba(0, 0, 0, 0.15);
-    transform: translateX(-50%) scale(1.05);
-  }
-
-  &:active {
-    transform: translateX(-50%) scale(0.95);
+    background: var(--accent-soft);
   }
 
   .el-icon {
-    font-size: 16px;
+    font-size: 15px;
   }
 }
 
@@ -376,90 +581,38 @@ const openDrawer = () => {
   transform: translateX(-50%) translateY(20px);
 }
 
-.chatInput {
-  height: 100%;
-  border-top: none;
-  overflow: hidden;
-  position: relative;
+.kickedTip {
+  padding: 8px 22px;
+  font-size: 12px;
+  color: var(--el-color-danger);
+  background-color: rgba(192, 69, 58, 0.08);
+  border-top: 1px solid var(--line);
 }
 
-.chatInput-input {
-  box-sizing: border-box;
-  width: 100%;
-  height: 100%;
-  align-items: center;
-  border: 1px solid var(--el-color-primary-light-8);
+.chatInputBar {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 14px 22px;
+  border-top: 1px solid var(--line);
+  background-color: rgba(250, 246, 239, 0.6);
+}
+
+.chatTextarea {
+  flex: 1;
+  min-width: 0;
 }
 
 :deep(.el-textarea__inner) {
-  height: 100% !important;
-  max-height: 100% !important;
-  border-top: none;
   resize: none;
-  box-shadow: none;
+  border-radius: 12px;
+  padding: 9px 14px;
+  box-shadow: 0 0 0 1px var(--line) inset;
+  background-color: #fff;
 }
 
-.bottom-tools-box {
-  box-sizing: border-box;
-  width: 100%;
-  position: absolute;
-  bottom: 10px;
-  display: flex;
-  padding: 10px;
-  justify-content: space-between;
-}
-.input-tool {
-  display: flex;
-  font-size: 25px;
-  align-items: center;
-  cursor: pointer;
-  &:hover {
-    color: var(--el-color-primary);
-  }
-}
-.input-bottom {
-}
-
-.messageBox {
-  margin-bottom: 15px;
-
-  .messageTop {
-    display: flex;
-    font-size: 14px;
-    align-items: center;
-
-    .userName {
-      font-weight: bold;
-      margin-right: 10px;
-    }
-
-    .timeBox {
-      font-size: 12px;
-      color: #999;
-    }
-  }
-
-  .messageContent {
-    padding: 8px 12px;
-    margin: 5px 0;
-    background: #f5f5f5;
-    border-radius: 8px;
-    display: inline-block;
-    max-width: 70%;
-    word-wrap: break-word;
-  }
-}
-
-.selfBox {
-  text-align: right;
-
-  .messageTop {
-    justify-content: flex-end;
-  }
-
-  .messageContent {
-    background: #95ec69;
-    text-align: left;
-  }
+.sendBtn {
+  height: 38px;
+  padding: 0 24px;
 }
 </style>

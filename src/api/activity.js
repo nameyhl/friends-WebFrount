@@ -3,11 +3,12 @@ const CLASS_NAME = '/activity'
 
 class ActivityApi {
   // 创建活动
-  createActivity(data) {
+  createActivity(data, config = {}) {
     return request({
       url: `${CLASS_NAME}/create`,
       method: 'POST',
       data,
+      ...config,
     })
   }
 
@@ -40,6 +41,42 @@ class ActivityApi {
     return request({
       url: `${CLASS_NAME}/arrive/${activityId}`,
       method: 'POST',
+    })
+  }
+
+  // 活动详情（A19）
+  getActivityDetail(activityId) {
+    return request({
+      url: `${CLASS_NAME}/${activityId}`,
+      method: 'GET',
+    })
+  }
+
+  // 活动相册列表（A20）
+  getActivityPhotos(activityId, params) {
+    return request({
+      url: `${CLASS_NAME}/${activityId}/photos`,
+      method: 'GET',
+      params,
+    })
+  }
+
+  // 上传活动照片（A21）：data 为 FormData，config 可传 onUploadProgress
+  uploadActivityPhoto(activityId, data, config = {}) {
+    return request({
+      url: `${CLASS_NAME}/${activityId}/photos`,
+      method: 'POST',
+      data,
+      timeout: 60000,
+      ...config,
+    })
+  }
+
+  // 删除活动照片（A22，photoId 为活动照片关联 ID）
+  deleteActivityPhoto(photoId) {
+    return request({
+      url: `${CLASS_NAME}/photo/${photoId}`,
+      method: 'DELETE',
     })
   }
 }

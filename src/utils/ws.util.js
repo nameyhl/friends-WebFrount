@@ -8,6 +8,17 @@ class ChatClient {
     this.onError = null
     this.onUserList = null
     this.onSystem = null
+    this.onKicked = null
+    this.kicked = false
+  }
+
+  // 账号被其他页面顶替（单端登录），只提示一次
+  notifyKicked(message) {
+    if (this.kicked) return
+    this.kicked = true
+    if (this.onKicked) {
+      this.onKicked(message || { content: '账号已在其他地方登录' })
+    }
   }
 
   connect() {
@@ -41,6 +52,9 @@ class ChatClient {
           case 'error':
             if (this.onError) this.onError(data)
             break
+          case 'kicked':
+            this.notifyKicked(data)
+            break
         }
       }
 
@@ -51,6 +65,10 @@ class ChatClient {
 
       this.ws.onclose = (event) => {
         console.log('WebSocket 连接关闭:', event.code, event.reason)
+        // 4002：服务端因同账号在别处登录而关闭了当前连接
+        if (event.code === 4002) {
+          this.notifyKicked({ content: event.reason || '账号已在其他地方登录' })
+        }
       }
     })
   }

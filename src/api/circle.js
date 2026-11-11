@@ -41,6 +41,42 @@ class CircleApi {
       method: 'get',
     })
   }
+
+  // ===== 圈子公告（D7-1）=====
+  // 公告列表（圈内成员可读）
+  getAnnouncementList(params) {
+    return request({
+      url: `${CLASS_NAME}/announcement/list`,
+      method: 'get',
+      params,
+    })
+  }
+
+  // 发布公告（圈主/管理员）
+  createAnnouncement(data) {
+    return request({
+      url: `${CLASS_NAME}/announcement`,
+      method: 'post',
+      data,
+    })
+  }
+
+  // 删除公告（圈主/管理员）
+  deleteAnnouncement(id) {
+    return request({
+      url: `${CLASS_NAME}/announcement/${id}`,
+      method: 'delete',
+    })
+  }
+
+  // 置顶/取消置顶（圈主/管理员）
+  pinAnnouncement(id, pinned) {
+    return request({
+      url: `${CLASS_NAME}/announcement/${id}/pin`,
+      method: 'put',
+      data: { pinned },
+    })
+  }
 }
 
 export default new CircleApi()

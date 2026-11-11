@@ -1,101 +1,116 @@
 <script setup>
-import { ref } from 'vue'
-import { Plus, Minus } from '@element-plus/icons-vue'
-import ImgList from '@/components/fsImg/imgList.vue'
-defineProps({
+import { computed, ref, watch } from 'vue'
+import UploadImgForm from '@/components/fsImg/uploadImgForm.vue'
+import ImgPreview from '@/components/fsImg/imgPreview.vue'
+
+const props = defineProps({
   imgItem: {
     type: Object,
     default: () => ({}),
   },
+  getFileList: {
+    type: Function,
+    default: () => {},
+  },
+  focusPhotoId: {
+    type: [String, Number],
+    default: '',
+  },
 })
-const showImgBody = ref(true)
-const hasInteracted = ref(false)
 
-const hiddenOrShow = () => {
-  hasInteracted.value = true
-  showImgBody.value = !showImgBody.value
+const photos = computed(() => props.imgItem.file || [])
+
+const showPreview = ref(false)
+const previewPath = ref('')
+
+const handlePreview = (item) => {
+  previewPath.value = item.path
+  showPreview.value = true
 }
+
+const closePreview = () => {
+  showPreview.value = false
+}
+
+// 深链定位：照片数据就绪后自动打开目标照片
+watch(
+  () => [props.focusPhotoId, photos.value],
+  () => {
+    if (!props.focusPhotoId) return
+    const target = photos.value.find((item) => String(item.id) === String(props.focusPhotoId))
+    if (target) handlePreview(target)
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
-  <div class="imgItem">
-    <div class="imgHeader" @click="hiddenOrShow">
-      {{ imgItem.address }}
-      <el-button
-        type="primary"
-        size="small"
-        class="showBtn"
-        link
-        :icon="showImgBody ? Minus : Plus"
-      ></el-button>
+  <div class="photoGrid">
+    <div v-for="item in photos" :key="item.id" class="photoTile" @click="handlePreview(item)">
+      <img :src="item.path" alt />
+      <span v-if="item.description" class="photoCaption">{{ item.description }}</span>
     </div>
-    <div
-      :class="
-        hasInteracted && showImgBody
-          ? 'showImgBody'
-          : hasInteracted && !showImgBody
-            ? 'slideBack'
-            : ''
-      "
-    >
-      <ImgList v-if="showImgBody" :imgItem="imgItem" />
+    <div class="uploadTile">
+      <UploadImgForm :circleMapId="imgItem.id" :getFileList="getFileList" />
     </div>
   </div>
+  <ImgPreview v-if="showPreview" :imgPath="previewPath" @close="closePreview" />
 </template>
 
 <style scoped lang="scss">
-.imgItem {
-  width: 100%;
-  box-sizing: border-box;
+.photoGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 16px;
+  align-content: start;
+  padding-bottom: 8px;
 }
-.imgHeader {
-  box-sizing: border-box;
-  line-height: 30px;
-  padding: 0 10px;
-  width: 100%;
-  background-color: var(--el-color-primary);
-  color: #fff;
-  border: 1px solid #ccc;
-  font-weight: bold;
+
+.photoTile {
+  position: relative;
+  aspect-ratio: 4/3;
+  overflow: hidden;
+  background-color: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 14px;
   cursor: pointer;
-}
-.imgBody {
-  width: 100%;
-  min-height: 100px;
-}
-.showImgBody {
-  animation: slide 0.3s ease-in-out;
-}
-.slideBack {
-  height: 0;
-  animation: slideBack 0.3s ease-in-out;
-}
-.showBtn {
-  font-size: 18px;
-  line-height: 30px;
-  float: right;
-  color: #fff;
-}
+  transition: 0.2s;
 
-@keyframes slide {
-  0% {
-    opacity: 0;
-    height: 0;
+  &:hover {
+    transform: translateY(-4px) rotate(-0.6deg);
+    box-shadow: var(--shadow);
   }
-  100% {
-    opacity: 1;
-    height: 100px;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
   }
 }
 
-@keyframes slideBack {
-  0% {
-    opacity: 1;
-    height: 100px;
-  }
-  100% {
-    opacity: 0;
-    height: 0;
+.photoCaption {
+  position: absolute;
+  left: 10px;
+  bottom: 8px;
+  max-width: calc(100% - 20px);
+  font-family: var(--display);
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.95);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.uploadTile {
+  aspect-ratio: 4/3;
+
+  :deep(.addImgBtn) {
+    width: 100%;
+    height: 100%;
+    font-size: 26px;
+    border-radius: 14px;
   }
 }
 </style>

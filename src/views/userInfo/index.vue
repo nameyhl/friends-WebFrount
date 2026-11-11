@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, h } from 'vue'
+import { computed, ref, onMounted, h } from 'vue'
 import { Plus } from '@element-plus/icons-vue'
 import { ElMessage, ElButton } from 'element-plus'
 import GoBack from '@/components/goBack/index.vue'
@@ -50,6 +50,14 @@ const rules = {
 
 const imageUrl = ref('')
 
+const displayName = computed(() => form.value.nickname || form.value.username || '老友')
+
+const currentCircle = computed(() => circleStore.checkedCircle || {})
+const circleCount = computed(() => circleStore.circleList?.length || 0)
+const circleMembers = computed(
+  () => circleStore.circleList?.find((item) => item.circleId === currentCircle.value.circleId)?.userNumber || 0,
+)
+
 const handleAvatarSuccess = (res) => {
   if (res.code === 200) {
     refreshUserInfo(res.data)
@@ -89,6 +97,7 @@ const submitForm = async () => {
     if (res.code === 200) {
       ElMessage.success('更新成功')
       refreshUserInfo(res.data)
+      isEdit.value = true
     }
   } catch (err) {
     ElMessage.error(err.message || '更新失败')
@@ -199,136 +208,339 @@ const columns = ref([
 ])
 </script>
 <template>
-  <div class="fs-userInfo flex-column">
-    <el-header class="fs-header">
+  <div class="userInfoView">
+    <div class="headRow">
+      <div>
+        <div class="pageTitle">个人信息</div>
+        <div class="pageSub">维护你的资料和口味偏好</div>
+      </div>
+      <div class="spacer"></div>
       <GoBack />
-    </el-header>
-    <el-main class="userInfo-main flex-1 flex-column">
-      <el-form :model="form" :rules="rules" ref="formRef" label-width="120px">
-        <el-form-item>
-          <el-upload
-            class="avatar-uploader"
-            :show-file-list="false"
-            :on-success="handleAvatarSuccess"
-            :before-upload="beforeAvatarUpload"
-            accept="image/jpeg, image/png"
-            :disabled="isEdit"
-            action="/api/user/uploadAvatar"
-            :headers="{ Authorization: 'Bearer ' + userStore.user?.token }"
+    </div>
+
+    <div class="profileLayout">
+      <aside class="profileSide">
+        <el-upload
+          class="avatarUploader"
+          :show-file-list="false"
+          :on-success="handleAvatarSuccess"
+          :before-upload="beforeAvatarUpload"
+          accept="image/jpeg, image/png"
+          :disabled="isEdit"
+          action="/api/user/uploadAvatar"
+          :headers="{ Authorization: 'Bearer ' + userStore.user?.token }"
+        >
+          <div
+            class="bigAva"
+            :class="{ hasImg: !!imageUrl }"
+            :style="imageUrl ? { backgroundImage: `url(${imageUrl})` } : {}"
           >
-            <img v-if="imageUrl" :src="imageUrl" class="avatar" />
-            <el-icon v-else class="avatar-uploader-icon"><Plus /></el-icon>
-          </el-upload>
-        </el-form-item>
-        <el-form-item label="用户名" prop="username">
-          <el-input :disabled="isEdit" v-model="form.username" placeholder="请输入用户名" />
-        </el-form-item>
-        <el-form-item label="密码" prop="password">
-          <el-input
-            :disabled="isEdit"
-            type="password"
-            v-model="form.password"
-            placeholder="请输入密码"
-          />
-        </el-form-item>
-        <el-form-item label="昵称" prop="nickname">
-          <el-input :disabled="isEdit" v-model="form.nickname" placeholder="请输入昵称" />
-        </el-form-item>
-        <el-form-item label="邮箱" prop="email">
-          <el-input :disabled="isEdit" v-model="form.email" placeholder="请输入邮箱" />
-        </el-form-item>
-        <el-form-item label="手机号" prop="phone">
-          <el-input :disabled="isEdit" v-model="form.phone" placeholder="请输入手机号" />
-        </el-form-item>
-        <el-form-item label="口味爱好" prop="selfStyle">
-          <el-select
-            :disabled="isEdit"
-            v-model="form.selfStyle"
-            multiple
-            filterable
-            allow-create
-            default-first-option
-            :reserve-keyword="false"
-            placeholder="请选择或输入口味爱好"
+            <template v-if="!imageUrl">{{ displayName.slice(0, 1) }}</template>
+          </div>
+          <div v-if="!isEdit" class="avaHint">更换头像</div>
+        </el-upload>
+        <b class="profileName">{{ displayName }}</b>
+        <div class="profileAccount">@{{ form.username || '未设置' }}</div>
+
+        <div class="sideDivider"></div>
+
+        <div class="sideLabel">我的圈子</div>
+        <div class="circleAvatars">
+          <span
+            v-for="item in (circleStore.circleList || []).slice(0, 3)"
+            :key="item.circleId"
+            class="miniAva"
           >
-            <el-option v-for="item in autoStyle" :key="item" :label="item" :value="item" />
-          </el-select>
-        </el-form-item>
-        <div v-if="!isEdit" class="footerBtn">
-          <el-button type="info" @click="resetForm">取消</el-button>
-          <el-button type="primary" :loading="submitLoading" @click="submitForm">提交</el-button>
+            {{ (item.circleName || '圈').slice(0, 1) }}
+          </span>
         </div>
-        <div v-else class="footerBtn">
-          <el-button type="primary" @click="toEdit">修改</el-button>
+        <div class="circleMeta">
+          <b>{{ currentCircle.circleName || '未选择圈子' }}</b>
+          <span>· {{ circleMembers }} 位成员</span>
         </div>
-      </el-form>
-      <div class="fsTable-wrapper">
+      </aside>
+
+      <section class="profileForm">
+        <div class="formHead">
+          <b>基本资料</b>
+          <el-button v-if="isEdit" size="small" type="primary" @click="toEdit">编辑资料</el-button>
+        </div>
+        <el-form
+          :model="form"
+          :rules="rules"
+          ref="formRef"
+          label-position="top"
+          class="userForm"
+        >
+          <div class="formGrid">
+            <el-form-item label="用户名" prop="username">
+              <el-input :disabled="isEdit" v-model="form.username" placeholder="请输入用户名" />
+            </el-form-item>
+            <el-form-item label="昵称" prop="nickname">
+              <el-input :disabled="isEdit" v-model="form.nickname" placeholder="请输入昵称" />
+            </el-form-item>
+            <el-form-item label="邮箱" prop="email">
+              <el-input :disabled="isEdit" v-model="form.email" placeholder="请输入邮箱" />
+            </el-form-item>
+            <el-form-item label="手机号" prop="phone">
+              <el-input :disabled="isEdit" v-model="form.phone" placeholder="请输入手机号" />
+            </el-form-item>
+          </div>
+          <el-form-item label="口味爱好" prop="selfStyle">
+            <el-select
+              :disabled="isEdit"
+              v-model="form.selfStyle"
+              multiple
+              filterable
+              allow-create
+              default-first-option
+              :reserve-keyword="false"
+              placeholder="请选择或输入口味爱好"
+            >
+              <el-option v-for="item in autoStyle" :key="item" :label="item" :value="item" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="密码" prop="password">
+            <el-input
+              :disabled="isEdit"
+              type="password"
+              show-password
+              v-model="form.password"
+              placeholder="请输入密码"
+            />
+          </el-form-item>
+
+          <div class="footerBtn">
+            <template v-if="!isEdit">
+              <el-button @click="resetForm">取消</el-button>
+              <el-button type="primary" :loading="submitLoading" @click="submitForm">
+                保存修改
+              </el-button>
+            </template>
+          </div>
+        </el-form>
+      </section>
+    </div>
+
+    <div class="circleSection">
+      <div class="sectionHead">
+        <b>我的圈子</b>
+        <span class="muted">共 {{ circleCount }} 个</span>
+      </div>
+      <div class="tableWrap">
         <fsTable :data="circleStore.circleList" :columns="columns" />
       </div>
-    </el-main>
+    </div>
   </div>
 </template>
 <style scoped lang="scss">
-.fs-userInfo {
-  box-sizing: border-box;
-  padding: 10px;
-  width: 80%;
-  margin: 0 auto;
+.userInfoView {
   height: 100%;
-  background-color: #fff;
-}
-.fs-header {
-  height: 50px;
-  line-height: 50px;
-  padding: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+  max-width: 1080px;
 }
 
-.userInfo-main {
-  overflow: hidden;
-  padding: 0;
+.headRow {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 20px;
 }
 
-.fsTable-wrapper {
+.pageTitle {
+  font-family: var(--display);
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: var(--ink);
+}
+
+.pageSub {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.spacer {
   flex: 1;
-  overflow: hidden;
-  min-height: 0;
 }
 
-.avatar-uploader {
-  margin: 0 auto;
-  :deep(.el-upload) {
-    border: 1px dashed var(--el-border-color);
-    border-radius: 6px;
-    cursor: pointer;
-    position: relative;
-    overflow: hidden;
-    width: 80px;
-    height: 80px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: var(--el-transition);
+.profileLayout {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+}
 
-    &:hover {
-      border-color: var(--el-color-primary);
-    }
+.profileSide {
+  width: 260px;
+  flex-shrink: 0;
+  padding: 28px 22px;
+  text-align: center;
+  background-color: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.avatarUploader {
+  display: inline-block;
+}
+
+.bigAva {
+  width: 84px;
+  height: 84px;
+  margin: 0 auto;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: var(--display);
+  font-size: 32px;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(135deg, var(--accent), var(--gold));
+  background-size: cover;
+  background-position: center;
+  transition: 0.2s;
+
+  &.hasImg {
+    color: transparent;
   }
 }
 
-.avatar {
-  width: 80px;
-  height: 80px;
+.avaHint {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.profileName {
   display: block;
-  object-fit: cover;
+  margin-top: 14px;
+  font-family: var(--display);
+  font-size: 17px;
+  color: var(--ink);
+}
+
+.profileAccount {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.sideDivider {
+  margin: 18px 0 14px;
+  border-top: 1px dashed var(--line);
+}
+
+.sideLabel {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.circleAvatars {
+  display: flex;
+  justify-content: center;
+  margin: 10px 0;
+}
+
+.miniAva {
+  width: 30px;
+  height: 30px;
+  margin-left: -8px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(135deg, var(--sage), #a8c2a8);
+
+  &:first-child {
+    margin-left: 0;
+  }
+}
+
+.circleMeta {
+  font-size: 12px;
+  color: var(--ink-3);
+
+  b {
+    font-size: 13px;
+    color: var(--ink);
+  }
+}
+
+.profileForm {
+  flex: 1;
+  min-width: 0;
+  padding: 24px 28px 20px;
+  background-color: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.formHead {
+  display: flex;
+  align-items: center;
+  margin-bottom: 18px;
+
+  b {
+    font-family: var(--display);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .el-button {
+    margin-left: auto;
+  }
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 20px;
 }
 
 .footerBtn {
   display: flex;
-  justify-content: center;
+  justify-content: flex-end;
+  gap: 10px;
 }
 
-.avatar-uploader-icon {
-  font-size: 24px;
-  color: #8c939d;
+.circleSection {
+  margin-top: 20px;
+  padding: 20px 22px;
+  background-color: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.sectionHead {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 14px;
+
+  b {
+    font-family: var(--display);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+}
+
+.muted {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.tableWrap {
+  height: 280px;
 }
 </style>

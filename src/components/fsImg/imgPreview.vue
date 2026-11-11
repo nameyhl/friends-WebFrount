@@ -86,11 +86,13 @@ onUnmounted(() => {
 })
 </script>
 <template>
-  <div class="imgPreview" @mousedown="handleMouseDown">
+  <div class="imgPreview">
+    <div class="previewMask" @click="closePreview"></div>
     <div class="closeBtn" @click.stop="closePreview">
       <el-icon><CloseBold /></el-icon>
     </div>
     <img
+      @mousedown="handleMouseDown"
       :style="{
         transform: `translate(${translateX}px, ${translateY}px) scale(${scale})`,
         cursor: isDragging ? 'grabbing' : 'grab',
@@ -110,21 +112,47 @@ onUnmounted(() => {
   display: flex;
   justify-content: center;
   align-items: center;
+  z-index: 9999;
+}
+.previewMask {
+  position: absolute;
+  inset: 0;
+  background-color: rgba(28, 23, 19, 0.78);
+  backdrop-filter: blur(6px);
+  cursor: zoom-out;
 }
 .closeBtn {
   position: absolute;
-  top: 10px;
-  right: 10px;
-  font-size: 20px;
+  top: 22px;
+  right: 22px;
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  font-size: 18px;
+  color: #fff6ec;
   cursor: pointer;
-  color: #fff;
-  z-index: 10;
+  background-color: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  border-radius: 50%;
+  backdrop-filter: blur(4px);
+  transition: 0.18s;
+  z-index: 2;
+
+  &:hover {
+    background-color: var(--accent);
+    border-color: var(--accent);
+  }
 }
 img {
+  position: relative;
+  z-index: 1;
   max-width: 90%;
   max-height: 90%;
   object-fit: contain;
   user-select: none;
   -webkit-user-drag: none;
+  border-radius: 10px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.4);
 }
 </style>

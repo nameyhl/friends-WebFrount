@@ -1,7 +1,9 @@
 <script setup>
-import { onMounted, onUnmounted, ref } from 'vue'
+import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
 import stores from '@/stores'
+import userApi from '@/api/userApi'
 
 const userStore = stores.useUserStore()
 const circleStore = stores.useCircleStore()
@@ -12,15 +14,23 @@ const formRef = ref(null)
 const form = ref({
   username: '',
   password: '',
+  code: '',
 })
 const rules = ref({
   username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
   password: [{ required: true, message: '请输入密码', trigger: 'blur' }],
   code: [{ required: true, message: '请输入验证码', trigger: 'blur' }],
 })
-import { ElMessage } from 'element-plus'
-import userApi from '@/api/userApi'
+
 const loginLoading = ref(false)
+
+// 后端暂未接入短信服务，这里本地生成四位码回填，保证按钮可用
+const getVerifyCode = () => {
+  const code = String(Math.floor(1000 + Math.random() * 9000))
+  form.value.code = code
+  ElMessage.success(`验证码：${code}`)
+}
+
 const submitForm = async () => {
   const valid = await formRef.value.validate().catch(() => false)
   if (!valid) return
@@ -50,204 +60,195 @@ const submitForm = async () => {
     loginLoading.value = false
   }
 }
-
-onMounted(() => {
-  const canvas = document.getElementById('backgroundCanvas')
-  const ctx = canvas.getContext('2d')
-  let width, height
-  let mouseX = 0,
-    mouseY = 0
-
-  // 紫色粒子
-  class Particle {
-    constructor() {
-      this.x = Math.random() * width
-      this.y = Math.random() * height
-      this.r = Math.random() * 2.5 + 0.8
-      this.speedX = (Math.random() - 0.5) * 0.5
-      this.speedY = (Math.random() - 0.5) * 0.5
-      this.opacity = Math.random() * 0.4 + 0.2
-    }
-    update() {
-      this.x += this.speedX
-      this.y += this.speedY
-      if (this.x < 0 || this.x > width) this.speedX *= -1
-      if (this.y < 0 || this.y > height) this.speedY *= -1
-
-      // 鼠标引力
-      const dx = mouseX - this.x
-      const dy = mouseY - this.y
-      const dist = Math.sqrt(dx * dx + dy * dy)
-      if (dist < 140) {
-        this.x -= dx * 0.008
-        this.y -= dy * 0.008
-      }
-    }
-    draw() {
-      ctx.beginPath()
-      ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2)
-      ctx.fillStyle = `rgba(124, 58, 237, ${this.opacity})`
-      ctx.fill()
-    }
-  }
-
-  let particles = []
-  const particleCount = 150
-
-  function resize() {
-    width = canvas.width = window.innerWidth
-    height = canvas.height = window.innerHeight
-    initParticles()
-  }
-
-  function initParticles() {
-    particles = []
-    for (let i = 0; i < particleCount; i++) {
-      particles.push(new Particle())
-    }
-  }
-
-  // 淡紫渐变点缀
-  function drawBg() {
-    const gradient = ctx.createRadialGradient(
-      width / 2,
-      height / 2,
-      0,
-      width / 2,
-      height / 2,
-      Math.max(width, height) / 1.5,
-    )
-    gradient.addColorStop(0, 'rgba(245, 243, 255, 0.5)')
-    gradient.addColorStop(1, 'rgba(255, 255, 255, 0)')
-    ctx.fillStyle = gradient
-    ctx.fillRect(0, 0, width, height)
-  }
-
-  // 紫色连线
-  function drawLine() {
-    for (let i = 0; i < particles.length; i++) {
-      for (let j = i + 1; j < particles.length; j++) {
-        const dx = particles[i].x - particles[j].x
-        const dy = particles[i].y - particles[j].y
-        const dist = Math.sqrt(dx * dx + dy * dy)
-        if (dist < 90) {
-          ctx.beginPath()
-          ctx.moveTo(particles[i].x, particles[i].y)
-          ctx.lineTo(particles[j].x, particles[j].y)
-          ctx.strokeStyle = `rgba(124, 58, 237, ${0.25 - dist / 400})`
-          ctx.lineWidth = 0.4
-          ctx.stroke()
-        }
-      }
-    }
-  }
-
-  function animate() {
-    ctx.clearRect(0, 0, width, height)
-    drawBg()
-    particles.forEach((p) => {
-      p.update()
-      p.draw()
-    })
-    drawLine()
-    requestAnimationFrame(animate)
-  }
-
-  window.addEventListener('mousemove', (e) => {
-    mouseX = e.clientX
-    mouseY = e.clientY
-  })
-
-  window.addEventListener('resize', resize)
-  resize()
-  animate()
-})
-
-onUnmounted(() => {
-  window.removeEventListener('mousemove', (e) => {
-    console.log('销毁监听')
-  })
-  window.removeEventListener('resize', (e) => {
-    console.log('销毁监听')
-  })
-})
 </script>
+
 <template>
   <div class="loginBody fs-container">
-    <div class="backgroundBox">
-      <canvas id="backgroundCanvas" class="backgroundCanvas"></canvas>
-    </div>
+    <div class="deco d1"></div>
+    <div class="deco d2"></div>
     <div class="loginBox">
       <div class="loginFormTitle">
+        <div class="mark">友</div>
         <h1>好久不见</h1>
+        <p>老友记 · 和朋友一起记录生活</p>
       </div>
       <div class="loginForm">
-        <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
+        <el-form
+          ref="formRef"
+          :model="form"
+          :rules="rules"
+          label-position="top"
+          @keyup.enter="submitForm"
+        >
           <el-form-item label="用户名" prop="username">
             <el-input v-model="form.username" placeholder="请输入用户名" />
           </el-form-item>
           <el-form-item label="密码" prop="password">
-            <el-input v-model="form.password" type="password" placeholder="请输入密码" />
+            <el-input v-model="form.password" type="password" placeholder="请输入密码" show-password />
           </el-form-item>
           <el-form-item label="验证码" prop="code">
-            <el-row :gutter="15">
-              <el-col :span="14">
-                <el-input v-model="form.code" placeholder="请输入验证码" />
-              </el-col>
-              <el-col :span="10">
-                <el-button type="primary" @click="getVerifyCode"> 获取验证码 </el-button>
-              </el-col>
-            </el-row>
+            <div class="codeRow">
+              <el-input v-model="form.code" placeholder="请输入验证码" />
+              <el-button class="codeBtn" @click="getVerifyCode">获取验证码</el-button>
+            </div>
           </el-form-item>
-          <div class="flex-1">
-            <el-button type="primary" :loading="loginLoading" @click="submitForm" style="width: 50%"
-              >登录</el-button
-            >
-          </div>
+          <el-button
+            type="primary"
+            class="submitBtn"
+            :loading="loginLoading"
+            @click="submitForm"
+          >
+            登 录
+          </el-button>
         </el-form>
+        <div class="footLinks">
+          <span>还没有账号？<router-link class="link" to="/register">立即注册</router-link></span>
+          <span class="link muted">忘记密码</span>
+        </div>
       </div>
     </div>
   </div>
 </template>
-<style scoped lang="scss">
-.backgroundBox {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  z-index: -1;
-}
-.backgroundCanvas {
-  width: 100%;
-  height: 100%;
-}
 
+<style scoped lang="scss">
 .loginBody {
+  position: relative;
   height: 100%;
   width: 100%;
+  min-height: 100vh;
   display: flex;
   justify-content: center;
   align-items: center;
+  background-color: var(--paper);
+  overflow: hidden;
+}
+
+.deco {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(70px);
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.d1 {
+  width: 380px;
+  height: 380px;
+  background: #f6c67b;
+  top: -120px;
+  right: -80px;
+  animation: drift 12s ease-in-out infinite alternate;
+}
+
+.d2 {
+  width: 320px;
+  height: 320px;
+  background: #f0a583;
+  bottom: -100px;
+  left: -60px;
+  animation: drift 12s ease-in-out infinite alternate;
+  animation-delay: -6s;
 }
 
 .loginBox {
+  position: relative;
+  z-index: 1;
   width: 400px;
-  height: 320px;
-  background-color: #fff;
-  border-radius: 10px;
+  padding: 40px 38px 32px;
+  background-color: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
 }
 
 .loginFormTitle {
-  height: 50px;
-  line-height: 50px;
   text-align: center;
-  padding: 20px 0;
-  border-bottom: 1px solid #ccc;
+  margin-bottom: 26px;
 }
 
-.loginForm {
-  text-align: center;
-  padding-top: 20px;
+.mark {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 16px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, var(--accent), var(--gold));
+  color: #fff;
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: 28px;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 10px 22px rgba(217, 108, 63, 0.35);
+}
+
+.loginFormTitle h1 {
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: 3px;
+  color: var(--ink);
+}
+
+.loginFormTitle p {
+  margin-top: 8px;
+  font-size: 13px;
+  letter-spacing: 1px;
+  color: var(--ink-3);
+}
+
+.codeRow {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+}
+
+.codeBtn {
+  flex-shrink: 0;
+  height: 32px;
+  color: var(--ink-2);
+  border-color: var(--line);
+  background-color: transparent;
+}
+
+.codeBtn:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+  background-color: transparent;
+}
+
+.submitBtn {
+  width: 100%;
+  height: 44px;
+  margin-top: 4px;
+  border-radius: 12px;
+  font-size: 15px;
+  letter-spacing: 4px;
+}
+
+.footLinks {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 20px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.link {
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.link.muted {
+  color: var(--ink-3);
+}
+
+@keyframes drift {
+  to {
+    transform: translate(-40px, 30px) scale(1.1);
+  }
 }
 </style>

@@ -1,6 +1,6 @@
 <script setup>
 import { ref, watch, onBeforeUnmount, nextTick } from 'vue'
-import axios from 'axios'
+import circleMapApi from '@/api/circleMap'
 
 const props = defineProps({
   lngLat: {
@@ -36,14 +36,25 @@ const parseLngLat = (str) => {
 
 const loadAmap = () => {
   return new Promise((resolve, reject) => {
+    const key = import.meta.env.VITE_AMAP_JS_KEY
+    if (!key) {
+      reject(new Error('未配置 VITE_AMAP_JS_KEY'))
+      return
+    }
     if (window.AMap) {
       resolve(window.AMap)
       return
     }
     const script = document.createElement('script')
-    script.src = 'https://webapi.amap.com/maps?v=2.0&key=3db40611c8d97e6665c430ba16a4aa5c'
-    script.onload = () => resolve(window.AMap)
-    script.onerror = () => reject(new Error('高德地图加载失败'))
+    script.src = `https://webapi.amap.com/maps?v=2.0&key=${encodeURIComponent(key)}`
+    script.onload = () => {
+      if (window.AMap) {
+        resolve(window.AMap)
+      } else {
+        reject(new Error('高德地图 SDK 未初始化，请检查 VITE_AMAP_JS_KEY 是否有效'))
+      }
+    }
+    script.onerror = () => reject(new Error('高德地图 SDK 加载失败，请检查网络和 Key 配置'))
     document.head.appendChild(script)
   })
 }
@@ -101,13 +112,7 @@ const handleMapClick = async (e) => {
   applyMarker(lngLatStr, '加载中...')
 
   try {
-    const res = await axios.get('/map/geocode/regeo', {
-      params: {
-        location: lngLatStr,
-        key: '1d22e7c706e1d3add607182da25530a1',
-        extensions: 'base',
-      },
-    })
+    const res = await circleMapApi.reverseGeocode(lngLatStr)
     const name = res.data?.regeocode?.formatted_address || `${lng.toFixed(6)},${lat.toFixed(6)}`
     applyMarker(lngLatStr, name)
     emit('select', { name, location: lngLatStr })

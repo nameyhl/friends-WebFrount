@@ -160,12 +160,23 @@ const handleSuccess = (res, file) => {
 <style scoped lang="scss">
 .addImgBtn {
   cursor: pointer;
-  border: 1px solid #ccc;
-  font-size: 16px;
-  height: 100px;
-  line-height: 100px;
-  width: 100px;
-  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 112px;
+  width: 112px;
+  font-size: 22px;
+  color: var(--ink-3);
+  background-color: transparent;
+  border: 2px dashed var(--line);
+  border-radius: 12px;
+  transition: 0.2s ease-in-out;
+
+  &:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+    background-color: var(--accent-soft);
+  }
 }
 
 :deep(.el-upload-list) {

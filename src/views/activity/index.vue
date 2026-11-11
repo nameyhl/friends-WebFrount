@@ -1,11 +1,15 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
+import { ArrowLeft, Search } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
+import { useRoute } from 'vue-router'
 import addForm from './components/addForm.vue'
 import ActivityCard from './components/activityCard.vue'
 import ActivityDetail from './components/activityDetail.vue'
 
 import { activityApi } from '@/api/index.js'
+
+const route = useRoute()
 
 const searchForm = ref({
   activityName: '',
@@ -83,18 +87,52 @@ const handleSubmit = (form) => {
 const activityList = ref([])
 const getActivityList = () => {
   activityApi.getActivityList().then((res) => {
-    console.log(res)
-    activityList.value = res.data
+    activityList.value = res.data || []
+    applyActivityDeepLink()
   })
+}
+
+// 消息中心深链：打开指定活动详情
+const applyActivityDeepLink = () => {
+  const activityId = route.query.activityId
+  if (!activityId) return
+  const target = activityList.value.find((item) => String(item.id) === String(activityId))
+  if (target) {
+    handleToDetail(target)
+  } else {
+    ElMessage.warning('该活动不存在或已结束')
+  }
 }
 
 getActivityList()
 
+watch(
+  () => route.query.activityId,
+  (activityId) => {
+    if (activityId) applyActivityDeepLink()
+  },
+)
+
 const viewType = ref('list')
 const activityDetail = ref({})
-const handleToDetail = (activity) => {
+const handleToDetail = async (activity) => {
   viewType.value = 'detail'
   activityDetail.value = activity
+  try {
+    // A19 详情：补齐 creatorName/photoCount/mapPointId 等派生字段
+    const res = await activityApi.getActivityDetail(activity.id)
+    if (
+      res?.code === 200 &&
+      res.data &&
+      viewType.value === 'detail' &&
+      String(activityDetail.value.id) === String(activity.id)
+    ) {
+      activityDetail.value = { ...activity, ...res.data }
+    }
+  } catch (err) {
+    // 详情失败时保留列表数据，基础信息仍可展示
+    console.error('获取活动详情失败:', err)
+  }
 }
 
 const handleReturn = () => {
@@ -113,28 +151,31 @@ const handleArrive = (id) => {
 }
 </script>
 <template>
-  <div v-if="viewType === 'list'" class="fs-content flex-column activityBox">
-    <el-header class="activityHeader">
-      <el-row>
-        <el-col :span="12">
-          <div class="searchBox">
-            <el-form :model="searchForm" :inline="true" class="demo-form-inline">
-              <el-form-item label="活动名称">
-                <el-input v-model="searchForm.activityName" placeholder="请输入活动名称"></el-input>
-              </el-form-item>
-              <el-form-item>
-                <el-button type="primary" @click="handleSearch">搜索</el-button>
-              </el-form-item>
-            </el-form>
-          </div>
-        </el-col>
-        <el-col :span="12" style="text-align: right">
-          <el-button type="primary" :loading="addLoading" @click="handleAdd">发布活动</el-button>
-        </el-col>
-      </el-row>
-    </el-header>
-    <el-main class="flex-1 activityMain">
-      <div class="activityMainContent">
+  <div v-if="viewType === 'list'" class="activityView flex-column">
+    <div class="headRow">
+      <div>
+        <div class="pageTitle">活动</div>
+        <div class="pageSub">发起聚会、报名跟进，好事不容错过</div>
+      </div>
+      <div class="spacer"></div>
+      <el-input
+        v-model="searchForm.activityName"
+        class="searchInput"
+        placeholder="搜索活动名称"
+        clearable
+        @keyup.enter="handleSearch"
+      >
+        <template #prefix>
+          <el-icon><Search /></el-icon>
+        </template>
+      </el-input>
+      <el-button type="primary" :loading="addLoading" @click="handleAdd">
+        ＋ 发布活动
+      </el-button>
+    </div>
+
+    <div class="activityList flex-1">
+      <div class="activityGrid">
         <ActivityCard
           v-for="item in activityList"
           :key="item.id"
@@ -143,50 +184,160 @@ const handleArrive = (id) => {
           @markRead="handleMarkRead"
           @arrive="handleArrive"
         ></ActivityCard>
+
+        <div class="newAct" @click="handleAdd">
+          <div class="plus">＋</div>
+          <div class="newTitle">发布一个新活动</div>
+          <div class="newSub">选个日子，把大家聚起来</div>
+        </div>
       </div>
-    </el-main>
+    </div>
+
+    <addForm
+      :dialogVisible="dialogVisible"
+      :currentLocation="currentLocation"
+      @close="handleClose"
+      @submit="handleSubmit"
+    ></addForm>
   </div>
-  <div v-else-if="viewType === 'detail'" class="fs-content flex-column activityBox">
-    <el-header class="activityHeader">
-      <el-row>
-        <el-col :span="8" style="text-align: left">
-          <el-button type="primary" @click="handleReturn">返回</el-button>
-        </el-col>
-        <el-col :span="8" style="text-align: center">
-          <h2 class="detail-title">{{ activityDetail.name }}</h2>
-        </el-col>
-        <el-col :span="8" style="text-align: right"> </el-col>
-      </el-row>
-    </el-header>
-    <el-main class="flex-1 activityMain">
-      <div class="activityDetailContent">
-        <ActivityDetail :activity="activityDetail"></ActivityDetail>
-      </div>
-    </el-main>
+
+  <div v-else-if="viewType === 'detail'" class="activityView flex-column">
+    <div class="detailBar">
+      <button class="backBtn" @click="handleReturn">
+        <el-icon><ArrowLeft /></el-icon>返回
+      </button>
+      <div class="detailTitle">{{ activityDetail.name }}</div>
+    </div>
+    <div class="detailScroll flex-1">
+      <ActivityDetail :activity="activityDetail"></ActivityDetail>
+    </div>
   </div>
-  <addForm
-    :dialogVisible="dialogVisible"
-    :currentLocation="currentLocation"
-    @close="handleClose"
-    @submit="handleSubmit"
-  ></addForm>
 </template>
-<style scoped>
-.activityBox {
-  padding: 10px 5px;
+<style scoped lang="scss">
+.activityView {
+  height: 100%;
+  overflow: hidden;
 }
-.activityHeader {
-  padding: 0;
-  height: 50px;
-  line-height: 50px;
+
+.headRow {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 18px;
+  flex-shrink: 0;
 }
-.activityMain {
-  padding: 0;
+
+.pageTitle {
+  font-family: var(--display);
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: var(--ink);
 }
-.activityMainContent {
+
+.pageSub {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.searchInput {
+  width: 220px;
+}
+
+.activityList {
+  overflow-y: auto;
+  padding: 2px 4px 4px 0;
+}
+
+.activityGrid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+}
+
+.newAct {
+  min-height: 200px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 2px dashed var(--line);
+  border-radius: var(--radius);
+  color: var(--ink-3);
+  cursor: pointer;
+  transition: 0.2s;
+
+  &:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background-color: var(--accent-soft);
+  }
+}
+
+.plus {
+  font-size: 30px;
+  line-height: 1;
+}
+
+.newTitle {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.newSub {
+  font-size: 12px;
+}
+
+.detailBar {
+  display: flex;
+  align-items: center;
   gap: 16px;
-  overflow: auto;
+  padding-bottom: 18px;
+  flex-shrink: 0;
+}
+
+.backBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background-color: #fff;
+  color: var(--ink-2);
+  font-family: var(--body);
+  font-size: 13px;
+  cursor: pointer;
+  transition: 0.18s;
+
+  &:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+}
+
+.detailTitle {
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: var(--ink);
+}
+
+.detailScroll {
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+@media (max-width: 1280px) {
+  .activityGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 </style>

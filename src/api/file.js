@@ -43,6 +43,13 @@ class FileApi {
       method: 'get',
     })
   }
+  getScopedPictures(params) {
+    return request({
+      url: `${CLASS_NAME}/getScopedPictures`,
+      method: 'get',
+      params,
+    })
+  }
 }
 
 export default new FileApi()

@@ -9,6 +9,10 @@ defineProps({
     type: Object,
     default: () => ({}),
   },
+  unread: {
+    type: Number,
+    default: 0,
+  },
 })
 
 const emit = defineEmits(['joinCircle'])
@@ -22,6 +26,7 @@ const joinCircle = (item) => {
     <div class="header">
       <div class="headerName">
         {{ item.circleName }}
+        <span v-if="unread > 0" class="unreadTag">{{ unread > 99 ? '99+' : unread }}</span>
       </div>
       <div class="headerTime">
         {{ item.circleCreatedTime.split('T')[0] }}
@@ -47,6 +52,17 @@ const joinCircle = (item) => {
   display: flex;
   justify-content: space-between;
   align-items: center;
+}
+.unreadTag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  line-height: 16px;
+  color: #fff6ec;
+  background-color: #d96c3f;
+  vertical-align: middle;
 }
 .intoBtn {
   float: right;
