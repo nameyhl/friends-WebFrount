@@ -8,8 +8,11 @@ import stores from '@/stores/index.js'
 import PhotoDrawer from './components/PhotoDrawer.vue'
 import PointDetailDrawer from './components/PointDetailDrawer.vue'
 import FootprintReportDialog from './components/FootprintReportDialog.vue'
+import { useBreakpoint } from '@/composables/useBreakpoint'
 
 const AMAP_JS_KEY = import.meta.env.VITE_AMAP_JS_KEY
+
+const { isMobile } = useBreakpoint()
 
 const circleStore = stores.useCircleStore()
 const interactionStore = stores.usePointInteractionStore()
@@ -35,6 +38,11 @@ const STREET_ZOOM = 13
 let markerMode = 'city'
 
 const DEFAULT_CENTER = [105.397428, 38.04623]
+
+// 断点切换时地图容器尺寸变化，需要让高德地图重新计算
+watch(isMobile, () => {
+  setTimeout(() => mapInstance?.resize?.(), 80)
+})
 
 const cityAggregates = computed(() => aggregateList.value.filter((item) => item.level === 'city'))
 const streetAggregates = computed(() => aggregateList.value.filter((item) => item.level === 'street'))
@@ -487,12 +495,15 @@ const initMap = async () => {
       mapStyle: 'amap://styles/whitesmoke',
       zooms: [3, 18],
     })
-    window.AMap.plugin(['AMap.ToolBar'], () => {
-      if (!mapInstance) return
-      mapInstance.addControl(new window.AMap.ToolBar({
-        position: { right: '24px', bottom: '140px' },
-      }))
-    })
+    // 手机端隐藏工具条，保留手势缩放 / 拖动
+    if (!isMobile.value) {
+      window.AMap.plugin(['AMap.ToolBar'], () => {
+        if (!mapInstance) return
+        mapInstance.addControl(new window.AMap.ToolBar({
+          position: { right: '24px', bottom: '140px' },
+        }))
+      })
+    }
     mapInstance.on('click', () => {
       if (mapInstance) mapInstance.clearInfoWindow()
     })
@@ -818,7 +829,13 @@ onBeforeUnmount(() => {
     <PointDetailDrawer v-model="pointDrawerOpen" :point="activePoint" />
   </div>
 
-  <el-dialog v-model="openUnlockDialog" title="解锁新足迹" width="30%" class="unlock-dialog">
+  <el-dialog
+    v-model="openUnlockDialog"
+    title="解锁新足迹"
+    :width="isMobile ? '92%' : '30%'"
+    :fullscreen="isMobile"
+    class="unlock-dialog"
+  >
     <el-form :model="unlockForm" ref="unlockFormRef" :rules="unlockRules" label-width="80px">
       <el-form-item label="地点" prop="address">
         <el-input v-model="unlockForm.address" disabled placeholder="请输入地点" />
@@ -1183,6 +1200,51 @@ onBeforeUnmount(() => {
 
 :deep(.el-drawer) {
   pointer-events: auto;
+}
+
+@include mobile {
+  .stat-float {
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    gap: 0;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-radius: 14px;
+  }
+
+  .stat-item {
+    .n {
+      font-size: 18px;
+    }
+
+    .t {
+      font-size: 10px;
+    }
+  }
+
+  .unlock-hint {
+    top: auto;
+    bottom: 92px;
+    max-width: calc(100% - 24px);
+    font-size: 12px;
+    text-align: center;
+  }
+
+  .float-bar {
+    left: 10px;
+    right: 10px;
+    bottom: 12px;
+    gap: 2px;
+    padding: 6px;
+    transform: none;
+  }
+
+  .fbtn {
+    flex: 1;
+    padding: 8px 6px;
+    font-size: 13px;
+  }
 }
 </style>
 

@@ -8,6 +8,9 @@ import stores from '@/stores/index.js'
 import userApi from '@/api/userApi.js'
 import { formatDate } from '@/utils/dayjs.js'
 import bindApi from '@/api/bindApi.js'
+import { useBreakpoint } from '@/composables/useBreakpoint'
+
+const { isMobile } = useBreakpoint()
 
 const userStore = stores.useUserStore()
 const circleStore = stores.useCircleStore()
@@ -328,7 +331,29 @@ const columns = ref([
         <span class="muted">共 {{ circleCount }} 个</span>
       </div>
       <div class="tableWrap">
-        <fsTable :data="circleStore.circleList" :columns="columns" />
+        <fsTable v-if="!isMobile" :data="circleStore.circleList" :columns="columns" />
+        <div v-else-if="circleStore.circleList?.length" class="circleCards">
+          <div v-for="item in circleStore.circleList" :key="item.id" class="circleCard">
+            <div class="ccHead">
+              <b>{{ item.circleName }}</b>
+              <el-button
+                type="danger"
+                size="small"
+                :loading="unbindLoading"
+                @click="getOutCircle(item)"
+              >
+                退出
+              </el-button>
+            </div>
+            <p v-if="item.circleDescription" class="ccDesc">{{ item.circleDescription }}</p>
+            <div class="ccMeta">
+              <span>创建人 {{ item.nickname || '—' }}</span>
+              <span>{{ formatDate(item.createdAt) }}</span>
+              <span>{{ item.userNumber || 0 }} 人</span>
+            </div>
+          </div>
+        </div>
+        <el-empty v-else description="还没有加入圈子" :image-size="80" />
       </div>
     </div>
   </div>
@@ -542,5 +567,107 @@ const columns = ref([
 
 .tableWrap {
   height: 280px;
+}
+
+.circleCards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.circleCard {
+  padding: 12px 14px;
+  background-color: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.ccHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+
+  b {
+    font-size: 14px;
+    color: var(--ink);
+  }
+}
+
+.ccDesc {
+  display: -webkit-box;
+  margin: 6px 0 0;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.ccMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+@include mobile {
+  .headRow {
+    align-items: center;
+    margin-bottom: 14px;
+  }
+
+  .pageTitle {
+    font-size: 20px;
+  }
+
+  .profileLayout {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .profileSide {
+    width: 100%;
+    padding: 22px 18px;
+  }
+
+  .bigAva {
+    width: 72px;
+    height: 72px;
+    font-size: 28px;
+  }
+
+  .profileForm {
+    width: 100%;
+    padding: 18px 16px;
+  }
+
+  .formGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .formHead {
+    margin-bottom: 12px;
+  }
+
+  .circleSection {
+    padding: 16px;
+  }
+
+  .tableWrap {
+    height: auto;
+  }
+
+  .footerBtn {
+    gap: 8px;
+
+    .el-button {
+      flex: 1;
+      margin-left: 0;
+    }
+  }
 }
 </style>

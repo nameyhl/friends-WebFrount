@@ -1,0 +1,83 @@
+@use 'sass:map';
+
+// ===== 响应式断点（与 docs/开发方案/前端响应式适配方案.md 保持一致） =====
+$breakpoints: (
+  sm: 576px,
+  md: 768px,
+  lg: 1024px,
+  xl: 1200px,
+  xxl: 1440px,
+  wide: 1920px,
+);
+
+@function bp($name) {
+  @if not map.has-key($breakpoints, $name) {
+    @error '未知断点 `#{$name}`';
+  }
+  @return map.get($breakpoints, $name);
+}
+
+@mixin up($name) {
+  @media (min-width: bp($name)) {
+    @content;
+  }
+}
+
+@mixin down($name) {
+  @media (max-width: #{bp($name) - 0.02px}) {
+    @content;
+  }
+}
+
+@mixin between($from, $to) {
+  @media (min-width: bp($from)) and (max-width: #{bp($to) - 0.02px}) {
+    @content;
+  }
+}
+
+// ===== 语义断点：业务代码优先使用这四个 =====
+@mixin mobile {
+  @include down(md) {
+    @content;
+  }
+}
+
+@mixin tablet {
+  @include between(md, lg) {
+    @content;
+  }
+}
+
+@mixin compact {
+  @include down(lg) {
+    @content;
+  }
+}
+
+@mixin desktop {
+  @include up(xl) {
+    @content;
+  }
+}
+
+// ===== 输入能力检测 =====
+@mixin can-hover {
+  @media (hover: hover) and (pointer: fine) {
+    @content;
+  }
+}
+
+@mixin touch {
+  @media (hover: none) and (pointer: coarse) {
+    @content;
+  }
+}
+
+// ===== 安全区 =====
+@mixin safe-bottom($extra: 0px) {
+  padding-bottom: calc(#{$extra} + env(safe-area-inset-bottom, 0px));
+}
+
+@mixin safe-top($extra: 0px) {
+  padding-top: calc(#{$extra} + env(safe-area-inset-top, 0px));
+}

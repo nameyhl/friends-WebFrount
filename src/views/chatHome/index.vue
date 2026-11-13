@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, nextTick, ref, watch } from 'vue'
 import { dayjs, ElMessage } from 'element-plus'
-import { ArrowDown } from '@element-plus/icons-vue'
+import { ArrowDown, User } from '@element-plus/icons-vue'
 import WebSocketUtil from '@/utils/ws.util.js'
 import DBUtil from '@/utils/db.util.js'
 
@@ -21,6 +21,7 @@ const messageList = ref([])
 const inputValue = ref('')
 const messageContent = ref(null)
 const onlineUsers = ref([])
+const memberOpen = ref(false) // 移动端在线成员抽屉
 
 // 状态控制
 const isAtBottom = ref(true) // 是否在底部
@@ -285,6 +286,13 @@ const onlineCount = computed(() => onlineUsers.value.length)
     </div>
 
     <div class="chatMain">
+      <div class="chatMobileBar">
+        <div class="chatMobileTitle">聊天室</div>
+        <button class="chatMobileMembers" type="button" @click="memberOpen = true">
+          <el-icon><User /></el-icon>
+          在线 {{ onlineCount }}
+        </button>
+      </div>
       <div class="messageListWrapper" v-loading="initLoading">
         <div class="messageListContent" ref="messageContent">
           <div v-if="messageList.length === 0" class="chatEmpty">
@@ -341,6 +349,22 @@ const onlineCount = computed(() => onlineUsers.value.length)
         </el-button>
       </div>
     </div>
+
+    <el-drawer v-model="memberOpen" title="在线成员" direction="btt" size="60%">
+      <div class="drawerMembers">
+        <div v-if="onlineUsers.length === 0" class="sideEmpty">暂时只有你在这里</div>
+        <div v-for="(user, index) in onlineUsers" :key="index" class="member">
+          <div class="memberAvatar" :style="avatarStyle(user.username)">
+            {{ avatarText(user.username) }}
+            <span class="onlineDot"></span>
+          </div>
+          <div class="memberMeta">
+            <b>{{ user.username }}</b>
+            <span>在线</span>
+          </div>
+        </div>
+      </div>
+    </el-drawer>
   </div>
 </template>
 
@@ -451,6 +475,17 @@ const onlineCount = computed(() => onlineUsers.value.length)
   min-width: 0;
   display: flex;
   flex-direction: column;
+}
+
+// 移动端顶部成员栏（桌面隐藏）
+.chatMobileBar {
+  display: none;
+}
+
+.drawerMembers {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .messageListWrapper {
@@ -614,5 +649,84 @@ const onlineCount = computed(() => onlineUsers.value.length)
 .sendBtn {
   height: 38px;
   padding: 0 24px;
+}
+
+@include mobile {
+  .chatView {
+    flex-direction: column;
+  }
+
+  .chatSide {
+    display: none;
+  }
+
+  .chatMobileBar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex: none;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+    background-color: rgba(250, 246, 239, 0.6);
+  }
+
+  .chatMobileTitle {
+    font-family: var(--display);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .chatMobileMembers {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 12px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background-color: #fff;
+    font-family: var(--body);
+    font-size: 12px;
+    color: var(--ink-2);
+    cursor: pointer;
+
+    .el-icon {
+      font-size: 14px;
+    }
+  }
+
+  .messageListContent {
+    padding: 16px 12px;
+    gap: 12px;
+  }
+
+  .msg {
+    max-width: 78%;
+    gap: 8px;
+  }
+
+  .ava {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    font-size: 12px;
+  }
+
+  .bubble {
+    padding: 9px 12px;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+
+  .chatInputBar {
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  .sendBtn {
+    height: 36px;
+    padding: 0 16px;
+  }
 }
 </style>

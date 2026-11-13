@@ -136,11 +136,19 @@ const submitForm = () => {
   position: relative;
   z-index: 1;
   width: 400px;
+  max-width: calc(100vw - 32px);
   padding: 40px 38px 32px;
   background-color: var(--card);
   border: 1px solid var(--line);
   border-radius: 18px;
   box-shadow: var(--shadow);
+}
+
+@include mobile {
+  .loginBox {
+    padding: 28px 22px 24px;
+    border-radius: 16px;
+  }
 }
 
 .loginFormTitle {

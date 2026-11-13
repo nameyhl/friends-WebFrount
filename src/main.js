@@ -11,6 +11,10 @@ import './assets/styles/global.scss'
 
 import App from './App.vue'
 import router from './router'
+import { initBreakpoint } from './composables/useBreakpoint'
+
+// 全局只初始化一次断点监听，供所有页面共享
+initBreakpoint()
 
 // 高德 JS API 安全密钥必须在 SDK 加载前注入；
 // 放在页面组件内会因 SDK 已加载的短路逻辑而静默失效

@@ -64,6 +64,10 @@ watch(
   gap: 16px;
   align-content: start;
   padding-bottom: 8px;
+
+  > * {
+    min-width: 0;
+  }
 }
 
 .photoTile {
@@ -107,10 +111,39 @@ watch(
   aspect-ratio: 4/3;
 
   :deep(.addImgBtn) {
+    box-sizing: border-box;
     width: 100%;
     height: 100%;
     font-size: 26px;
     border-radius: 14px;
+  }
+}
+
+@include mobile {
+  .photoGrid {
+    /* 固定两列，避免上传按钮的固定尺寸把网格撑出可视宽度 */
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .uploadTile {
+    min-width: 0;
+  }
+
+  .photoTile {
+    border-radius: 10px;
+
+    &:hover {
+      transform: none;
+      box-shadow: none;
+    }
+  }
+
+  .photoCaption {
+    left: 6px;
+    bottom: 5px;
+    max-width: calc(100% - 12px);
+    font-size: 10px;
   }
 }
 </style>

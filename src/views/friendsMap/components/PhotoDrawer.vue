@@ -3,8 +3,11 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import dayjs from 'dayjs'
 import fileApi from '@/api/file.js'
 import ImgPreview from '@/components/fsImg/imgPreview.vue'
+import { useBreakpoint } from '@/composables/useBreakpoint'
 
 const PAGE_SIZE = 20
+
+const { isMobile } = useBreakpoint()
 
 const props = defineProps({
   modelValue: {
@@ -237,8 +240,8 @@ onBeforeUnmount(() => {
   <el-drawer
     v-model="visible"
     :title="title"
-    direction="rtl"
-    size="480px"
+    :direction="isMobile ? 'btt' : 'rtl'"
+    :size="isMobile ? '82%' : '480px'"
     :close-on-click-modal="false"
     class="photo-drawer"
   >
@@ -429,5 +432,32 @@ onBeforeUnmount(() => {
 
 .photo-sentinel {
   height: 1px;
+}
+
+@include mobile {
+  .photo-filter-bar {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px 14px;
+  }
+
+  .street-select,
+  .date-range {
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .photo-list {
+    padding: 12px 14px 24px;
+  }
+
+  .photo-grid {
+    gap: 6px;
+  }
+
+  .photo-empty {
+    padding: 40px 12px;
+  }
 }
 </style>

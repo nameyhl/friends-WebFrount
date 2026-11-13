@@ -68,12 +68,20 @@
   position: relative;
   z-index: 1;
   width: 460px;
+  max-width: calc(100vw - 32px);
   padding: 42px 40px 36px;
   text-align: center;
   background-color: var(--card);
   border: 1px solid var(--line);
   border-radius: 18px;
   box-shadow: var(--shadow);
+}
+
+@include mobile {
+  .noCircleCard {
+    padding: 30px 22px 26px;
+    border-radius: 16px;
+  }
 }
 
 .mark {

@@ -6,6 +6,7 @@ const homeRoutes = [
     name: 'friendsMap',
     showMenu: true,
     pathName: '好友地图',
+    icon: 'Location',
     component: () => import('@/views/friendsMap/index.vue'),
   },
   {
@@ -13,6 +14,7 @@ const homeRoutes = [
     name: 'message',
     showMenu: true,
     pathName: '消息中心',
+    icon: 'Bell',
     component: () => import('@/views/message/index.vue'),
   },
   {
@@ -20,6 +22,7 @@ const homeRoutes = [
     name: 'imgStore',
     showMenu: true,
     pathName: '好友相册',
+    icon: 'Picture',
     component: () => import('@/views/imgStore/index.vue'),
   },
   {
@@ -27,6 +30,7 @@ const homeRoutes = [
     name: 'timeRecall',
     showMenu: true,
     pathName: '时间回忆',
+    icon: 'Clock',
     component: () => import('@/views/timeRecall/index.vue'),
   },
   {
@@ -34,6 +38,7 @@ const homeRoutes = [
     name: 'foodStore',
     showMenu: true,
     pathName: '收藏店铺',
+    icon: 'Shop',
     component: () => import('@/views/foodStore/index.vue'),
   },
   {
@@ -41,6 +46,7 @@ const homeRoutes = [
     name: 'chatHome',
     showMenu: true,
     pathName: '聊天室',
+    icon: 'ChatDotRound',
     component: () => import('@/views/chatHome/index.vue'),
   },
   {
@@ -48,6 +54,7 @@ const homeRoutes = [
     name: 'aiHome',
     showMenu: true,
     pathName: '智能助手',
+    icon: 'MagicStick',
     component: () => import('@/views/aiHome/index.vue'),
   },
   {
@@ -55,12 +62,14 @@ const homeRoutes = [
     name: 'activity',
     showMenu: true,
     pathName: '发布活动',
+    icon: 'Calendar',
     component: () => import('@/views/activity/index.vue'),
   },
   {
     path: '/userInfo',
     name: 'userInfo',
     pathName: '个人信息',
+    icon: 'User',
     showMenu: false,
     component: () => import('@/views/userInfo/index.vue'),
   },

@@ -244,4 +244,53 @@ watch(
   border: 1px dashed var(--line);
   border-radius: var(--radius);
 }
+
+@include mobile {
+  .headRow {
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+    padding-right: 0;
+  }
+
+  .pageTitle {
+    font-size: 20px;
+  }
+
+  .pageSub {
+    font-size: 12px;
+  }
+
+  .albumLayout {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .cityList {
+    flex: none;
+    width: 100%;
+    display: flex;
+    gap: 8px;
+    padding-bottom: 4px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    @include touch {
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+  }
+
+  .cityItem {
+    flex: none;
+    min-width: 148px;
+    margin-bottom: 0;
+    padding: 10px 12px;
+  }
+
+  .photoPanel {
+    flex: 1;
+    min-height: 0;
+    padding-right: 0;
+  }
+}
 </style>

@@ -5,6 +5,9 @@ import { Plus, Delete } from '@element-plus/icons-vue'
 import { circleApi } from '@/api/index.js'
 import circleMapApi from '@/api/circleMap'
 import ActivityMap from './ActivityMap.vue'
+import { useBreakpoint } from '@/composables/useBreakpoint'
+
+const { isMobile } = useBreakpoint()
 
 const activityMapRef = ref(null)
 
@@ -203,7 +206,13 @@ const handleSubmitForm = () => {
 }
 </script>
 <template>
-  <el-dialog title="发布活动" v-model="dialogVisibleRef" width="950px" class="activity-add-dialog">
+  <el-dialog
+    title="发布活动"
+    v-model="dialogVisibleRef"
+    width="950px"
+    :fullscreen="isMobile"
+    class="activity-add-dialog"
+  >
     <el-form :model="form" ref="formRef" :rules="rules" label-width="80px" class="activity-form">
       <!-- 第一行：活动名称 + 邀请人员 -->
       <el-row :gutter="16">
@@ -414,6 +423,39 @@ const handleSubmitForm = () => {
   }
   &:hover .cover-actions {
     opacity: 1;
+  }
+}
+
+@include mobile {
+  .activity-form {
+    :deep(.el-form-item) {
+      margin-bottom: 14px;
+    }
+
+    :deep(.el-col-12) {
+      max-width: 100%;
+      flex: 0 0 100%;
+    }
+
+    :deep(.el-form-item__label) {
+      width: 74px !important;
+      font-size: 13px;
+    }
+  }
+
+  .form-map-row {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .remaining-form,
+  .map-area {
+    flex: none;
+    width: 100%;
+  }
+
+  .map-area {
+    height: 240px;
   }
 }
 </style>

@@ -12,6 +12,9 @@ import {
 } from '@element-plus/icons-vue'
 import stores from '@/stores'
 import { searchApi } from '@/api/index.js'
+import { useBreakpoint } from '@/composables/useBreakpoint'
+
+const { isMobile } = useBreakpoint()
 
 const props = defineProps({
   modelValue: {
@@ -209,6 +212,7 @@ watch(
   <el-dialog
     v-model="visible"
     width="640px"
+    :fullscreen="isMobile"
     class="global-search-dialog"
     :show-close="false"
     append-to-body

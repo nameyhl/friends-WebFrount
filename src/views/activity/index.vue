@@ -6,10 +6,19 @@ import { useRoute } from 'vue-router'
 import addForm from './components/addForm.vue'
 import ActivityCard from './components/activityCard.vue'
 import ActivityDetail from './components/activityDetail.vue'
+import DesktopOnlyTip from '@/components/DesktopOnlyTip.vue'
+import { useDesktopOnly } from '@/composables/useDesktopOnly'
 
 import { activityApi } from '@/api/index.js'
 
 const route = useRoute()
+
+const {
+  open: l3Open,
+  feature: l3Feature,
+  guard: guardL3,
+  proceed: l3Proceed,
+} = useDesktopOnly()
 
 const searchForm = ref({
   activityName: '',
@@ -40,19 +49,21 @@ const getCurrentLocation = () => {
 }
 
 const addLoading = ref(false)
-const handleAdd = async () => {
-  if (addLoading.value) return
-  addLoading.value = true
-  try {
-    const loc = await getCurrentLocation()
-    currentLocation.value = loc
-    dialogVisible.value = true
-  } catch (error) {
-    console.error('获取定位失败:', error)
-    ElMessage.error('获取定位失败，无法发布活动，请检查浏览器定位权限')
-  } finally {
-    addLoading.value = false
-  }
+const handleAdd = () => {
+  guardL3('发布活动', async () => {
+    if (addLoading.value) return
+    addLoading.value = true
+    try {
+      const loc = await getCurrentLocation()
+      currentLocation.value = loc
+      dialogVisible.value = true
+    } catch (error) {
+      console.error('获取定位失败:', error)
+      ElMessage.error('获取定位失败，无法发布活动，请检查浏览器定位权限')
+    } finally {
+      addLoading.value = false
+    }
+  })
 }
 const handleClose = () => {
   dialogVisible.value = false
@@ -199,6 +210,8 @@ const handleArrive = (id) => {
       @close="handleClose"
       @submit="handleSubmit"
     ></addForm>
+
+    <DesktopOnlyTip v-model="l3Open" :feature="l3Feature" @continue="l3Proceed" />
   </div>
 
   <div v-else-if="viewType === 'detail'" class="activityView flex-column">
@@ -338,6 +351,48 @@ const handleArrive = (id) => {
 @media (max-width: 1280px) {
   .activityGrid {
     grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@include compact {
+  .searchInput {
+    width: 160px;
+  }
+}
+
+@include mobile {
+  .headRow {
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .pageTitle {
+    font-size: 20px;
+  }
+
+  .searchInput {
+    width: 100%;
+  }
+
+  .activityGrid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .newAct {
+    min-height: 120px;
+  }
+
+  .detailBar {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-bottom: 12px;
+  }
+
+  .detailTitle {
+    font-size: 18px;
   }
 }
 </style>

@@ -109,6 +109,7 @@ onUnmounted(() => {
   left: 0;
   width: 100%;
   height: 100%;
+  height: 100dvh;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -154,5 +155,21 @@ img {
   -webkit-user-drag: none;
   border-radius: 10px;
   box-shadow: 0 18px 48px rgba(0, 0, 0, 0.4);
+}
+
+@include mobile {
+  img {
+    max-width: 100%;
+    max-height: 100%;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .closeBtn {
+    top: calc(10px + env(safe-area-inset-top));
+    right: 10px;
+    width: 38px;
+    height: 38px;
+  }
 }
 </style>

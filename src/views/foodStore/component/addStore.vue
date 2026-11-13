@@ -200,4 +200,11 @@ const goBack = () => {
   width: 240px;
   margin-left: 6px;
 }
+
+@include mobile {
+  .searchInput {
+    width: 100%;
+    margin-left: 0;
+  }
+}
 </style>

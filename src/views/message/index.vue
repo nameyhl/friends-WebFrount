@@ -354,4 +354,55 @@ onMounted(() => {
   font-size: 13px;
   color: var(--ink-3);
 }
+
+@include mobile {
+  .headRow {
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .pageTitle {
+    font-size: 20px;
+  }
+
+  .pageSub {
+    font-size: 12px;
+    width: 100%;
+  }
+
+  .pillRow {
+    margin-bottom: 12px;
+  }
+
+  .pill {
+    padding: 7px 14px;
+  }
+
+  .messageItem {
+    gap: 10px;
+    padding: 12px 12px;
+    margin-bottom: 8px;
+
+    &:hover {
+      transform: none;
+    }
+  }
+
+  .msgAvatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    font-size: 13px;
+  }
+
+  .msgTitle {
+    font-size: 13px;
+  }
+
+  .emptyState {
+    padding: 48px 0;
+  }
+}
 </style>

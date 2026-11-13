@@ -366,7 +366,7 @@ onMounted(() => {
   </div>
 </template>
 
-<style scoped>
+<style scoped lang="scss">
 .aiView {
   display: flex;
   flex-direction: column;
@@ -743,5 +743,111 @@ onMounted(() => {
 .aiSendBtn {
   height: 38px;
   padding: 0 24px;
+}
+
+@include mobile {
+  .headRow {
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .pageTitle {
+    font-size: 20px;
+  }
+
+  .pageSub {
+    font-size: 12px;
+  }
+
+  .aiLayout {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .hist {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    max-height: 58px;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .histTitle,
+  .histEmpty {
+    display: none;
+  }
+
+  .histList {
+    flex: none;
+    flex-direction: row;
+    gap: 6px;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+
+    @include touch {
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+  }
+
+  .histItem {
+    flex: none;
+    max-width: 150px;
+    padding: 8px 12px;
+    background-color: #fff;
+    border: 1px solid var(--line);
+  }
+
+  .newChatBtn {
+    flex: none;
+    width: auto;
+    margin-top: 0;
+    white-space: nowrap;
+  }
+
+  .anwerBox {
+    padding: 16px 12px;
+    gap: 16px;
+  }
+
+  .emptyGuide {
+    max-width: 100%;
+  }
+
+  .emptyTitle {
+    font-size: 18px;
+  }
+
+  .msgRow {
+    max-width: 92%;
+    gap: 8px;
+  }
+
+  .userAva,
+  .aiAva {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    font-size: 12px;
+  }
+
+  .userBubble,
+  .aiBubble {
+    font-size: 14px;
+  }
+
+  .aiSendBar {
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  .aiSendBtn {
+    height: 36px;
+    padding: 0 16px;
+  }
 }
 </style>

@@ -7,10 +7,19 @@ import storeApi from '@/api/store.js'
 import circleApi from '@/api/circle.js'
 import activityApi from '@/api/activity.js'
 import stores from '@/stores'
+import DesktopOnlyTip from '@/components/DesktopOnlyTip.vue'
+import { useDesktopOnly } from '@/composables/useDesktopOnly'
 
 const router = useRouter()
 const storeStore = stores.useStoreStore()
 const userStore = stores.useUserStore()
+
+const {
+  open: l3Open,
+  feature: l3Feature,
+  guard: guardL3,
+  proceed: l3Proceed,
+} = useDesktopOnly()
 
 const errorText = (error, fallback) => error?.message || fallback
 
@@ -136,7 +145,9 @@ const closeVote = async () => {
 
 /* ==================== 发起投票 ==================== */
 const goCreate = () => {
-  storeStore.setStoreType('foodVoteCreate')
+  guardL3('发起约饭投票', () => {
+    storeStore.setStoreType('foodVoteCreate')
+  })
 }
 
 /* ==================== 结果转活动（D4-2） ==================== */
@@ -424,6 +435,8 @@ const submitActivity = async () => {
         <el-button type="primary" :loading="activitySubmitting" @click="submitActivity">发布活动</el-button>
       </template>
     </el-dialog>
+
+    <DesktopOnlyTip v-model="l3Open" :feature="l3Feature" @continue="l3Proceed" />
   </div>
 </template>
 

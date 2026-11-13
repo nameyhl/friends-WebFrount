@@ -38,7 +38,8 @@ const closePreview = () => {
       @click="handlePreview(item)"
       width="100px"
       height="100px"
-      :src="item.path"
+      :src="item.thumbPath || item.path"
+      loading="lazy"
       alt
     />
     <UploadImgForm v-if="showAddBtn" :circleMapId="circleMapId" />
@@ -64,6 +65,24 @@ const closePreview = () => {
   &:hover {
     transform: translateY(-3px);
     box-shadow: var(--shadow);
+  }
+}
+
+@include mobile {
+  .imgList {
+    gap: 8px;
+  }
+
+  .imgItem {
+    width: calc((100% - 16px) / 3);
+    height: auto;
+    aspect-ratio: 1;
+    border-radius: 10px;
+
+    &:hover {
+      transform: none;
+      box-shadow: none;
+    }
   }
 }
 </style>

@@ -8,6 +8,8 @@ import bindApi from '@/api/bindApi.js'
 import stores from '@/stores'
 import { formatDate } from '@/utils/dayjs.js'
 import bindForm from './components/bindForm.vue'
+import DesktopOnlyTip from '@/components/DesktopOnlyTip.vue'
+import { useDesktopOnly } from '@/composables/useDesktopOnly'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
 const route = useRoute()
@@ -21,8 +23,15 @@ const form = ref({
 
 const addFormRef = ref(null)
 
+const {
+  open: l3Open,
+  feature: l3Feature,
+  guard: guardL3,
+  proceed: l3Proceed,
+} = useDesktopOnly()
+
 const openAddCircle = () => {
-  addFormRef.value.openAddDialog()
+  guardL3('创建圈子', () => addFormRef.value.openAddDialog())
 }
 
 const circleList = ref([])
@@ -96,7 +105,7 @@ watch(
 const bindFormRef = ref(null)
 // 打开加入用户弹窗
 const openBindUserDialog = (row) => {
-  bindFormRef.value.openBindUserDialog(row)
+  guardL3('成员绑定', () => bindFormRef.value.openBindUserDialog(row))
 }
 
 const sizeChange = (val) => {
@@ -226,8 +235,10 @@ const announcementSubmitting = ref(false)
 const announcementForm = ref({ content: '', pinned: false })
 
 const openAnnouncement = () => {
-  announcementForm.value = { content: '', pinned: false }
-  announcementVisible.value = true
+  guardL3('发布公告', () => {
+    announcementForm.value = { content: '', pinned: false }
+    announcementVisible.value = true
+  })
 }
 
 const submitAnnouncement = () => {
@@ -501,6 +512,12 @@ const handleRoleChange = (member, role) => {
         </el-button>
       </template>
     </el-dialog>
+
+    <DesktopOnlyTip
+      v-model="l3Open"
+      :feature="l3Feature"
+      @continue="l3Proceed"
+    />
   </div>
 </template>
 
@@ -895,6 +912,37 @@ const handleRoleChange = (member, role) => {
 
   .memberList {
     grid-template-columns: 1fr;
+  }
+}
+
+@include mobile {
+  .headRow {
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .pageTitle {
+    font-size: 20px;
+  }
+
+  .searchInput {
+    width: 100%;
+  }
+
+  .circleGrid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .circleCard {
+    padding: 16px;
+  }
+
+  .pager {
+    overflow-x: auto;
+    padding-bottom: 4px;
   }
 }
 </style>

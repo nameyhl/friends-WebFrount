@@ -329,4 +329,53 @@ const toActivity = (id) => {
     opacity: 1;
   }
 }
+
+@include mobile {
+  .headRow {
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .pageTitle {
+    font-size: 20px;
+  }
+
+  .pageSub {
+    font-size: 12px;
+    width: 100%;
+  }
+
+  .pillRow {
+    margin-bottom: 16px;
+  }
+
+  .pill {
+    padding: 7px 14px;
+  }
+
+  .tl {
+    padding-left: 22px;
+
+    &::before {
+      left: 5px;
+    }
+  }
+
+  .tlItem {
+    margin-bottom: 18px;
+
+    &::before {
+      left: -21px;
+      top: 6px;
+      width: 10px;
+      height: 10px;
+    }
+  }
+
+  .tlCard {
+    padding: 14px 14px;
+  }
+}
 </style>

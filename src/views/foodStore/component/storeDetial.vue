@@ -419,4 +419,30 @@ const storePhotos = computed(() => {
     display: block;
   }
 }
+
+@include mobile {
+  .detailHeader {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .infoGrid {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .ratingList {
+    grid-template-columns: 1fr;
+  }
+
+  .photoGrid {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 8px;
+
+    img {
+      height: 120px;
+      border-radius: 10px;
+    }
+  }
+}
 </style>

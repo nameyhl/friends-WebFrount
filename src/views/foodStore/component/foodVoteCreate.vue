@@ -747,4 +747,50 @@ onMounted(async () => {
   width: 100%;
   margin-top: 12px;
 }
+
+@include mobile {
+  .headRow {
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .createBody {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .poiPanel {
+    flex: none;
+    min-height: 300px;
+    padding: 12px;
+  }
+
+  .poiToolbar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .poiToolbar .el-input {
+    width: 100% !important;
+  }
+
+  .poiGrid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .formPanel {
+    width: 100%;
+    flex: none;
+  }
+
+  .formFoot {
+    position: sticky;
+    bottom: 0;
+    background-color: var(--paper);
+    padding-bottom: 8px;
+  }
+}
 </style>

@@ -2,13 +2,17 @@
 import { RouterView, useRoute } from 'vue-router'
 import CircleItem from '@/views/home/components/circleItem.vue'
 import SiderMenu from '@/components/siderMenu/index.vue'
+import BottomTabBar from '@/components/layout/BottomTabBar.vue'
 import GlobalSearchDialog from '@/components/GlobalSearchDialog.vue'
-import { computed, ref } from 'vue'
-import { ArrowDown, Bell, Search } from '@element-plus/icons-vue'
+import { computed, ref, watch } from 'vue'
+import { ArrowDown, Bell, Menu, Search } from '@element-plus/icons-vue'
 import stores from '@/stores'
 import { useRouter } from 'vue-router'
 import { activityApi } from '@/api/index.js'
+import { useBreakpoint } from '@/composables/useBreakpoint'
 const router = useRouter()
+
+const { isMobile, isCompact, isRail } = useBreakpoint()
 
 const userStore = stores.useUserStore()
 const circleStore = stores.useCircleStore()
@@ -16,7 +20,14 @@ const notificationStore = stores.useNotificationStore()
 const pointInteractionStore = stores.usePointInteractionStore()
 const route = useRoute()
 
-//
+// 移动端抽屉导航
+const navOpen = ref(false)
+watch(
+  () => route.fullPath,
+  () => {
+    navOpen.value = false
+  },
+)
 
 const validHomeRoutes = ['home']
 const pageLoading = ref(true)
@@ -152,6 +163,15 @@ getUnreadActivityList()
 <template>
   <el-container class="fs-container flex-column" v-loading="pageLoading">
     <el-header class="fd-header">
+      <button
+        v-if="isCompact"
+        class="nav-toggle"
+        type="button"
+        aria-label="打开导航"
+        @click="navOpen = true"
+      >
+        <el-icon><Menu /></el-icon>
+      </button>
       <div class="brand">
         <div class="brand-mark">友</div>
         <div class="brand-text">
@@ -196,16 +216,47 @@ getUnreadActivityList()
       </div>
     </el-header>
     <el-container class="fd-body-container">
-      <el-aside v-if="showLeftMenu" class="fd-sider">
-        <SiderMenu />
+      <el-aside v-if="showLeftMenu && !isCompact" class="fd-sider">
+        <SiderMenu :collapsed="isRail" />
       </el-aside>
       <el-main class="fd-main" :class="{ 'is-full': route.name === 'friendsMap' }">
         <RouterView />
       </el-main>
     </el-container>
+    <BottomTabBar v-if="isMobile" @more="navOpen = true" />
   </el-container>
+  <el-drawer
+    v-model="navOpen"
+    class="navDrawer"
+    direction="ltr"
+    size="min(78vw, 320px)"
+    :with-header="false"
+  >
+    <div class="navDrawerInner">
+      <div class="navDrawerHead">
+        <div class="brand-mark">友</div>
+        <div class="brand-text">
+          <b>老友记</b>
+          <small>OLD FRIENDS</small>
+        </div>
+      </div>
+      <SiderMenu class="navMenu" />
+      <div class="navDrawerFoot">
+        <button class="navDrawerBtn" type="button" @click="handleUserInfo">个人信息</button>
+        <button class="navDrawerBtn is-danger" type="button" @click="handleLogout">
+          退出登录
+        </button>
+      </div>
+    </div>
+  </el-drawer>
   <GlobalSearchDialog v-model="searchOpen" />
-  <el-dialog title="选择圈子" v-model="circleOpen" width="30%" z-index="10000">
+  <el-dialog
+    title="选择圈子"
+    v-model="circleOpen"
+    :width="isMobile ? '86%' : '30%'"
+    :fullscreen="isMobile"
+    :z-index="10000"
+  >
     <div class="circleListBody">
       <CircleItem
         v-for="item in circleStore.circleList"
@@ -219,15 +270,35 @@ getUnreadActivityList()
 </template>
 <style scoped lang="scss">
 .fd-header {
-  height: 60px;
+  height: var(--app-header-h);
+  flex: none;
   display: flex;
   align-items: center;
   gap: 18px;
-  padding: 0 24px;
+  padding: 0 var(--page-pad);
   background-color: rgba(255, 255, 255, 0.62);
   backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--line);
   color: var(--ink);
+}
+
+.nav-toggle {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background-color: #fff;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: 0.18s;
+
+  &:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
 }
 
 .brand {
@@ -382,20 +453,23 @@ getUnreadActivityList()
   flex: 1;
   display: flex;
   height: 0;
+  min-height: 0;
 }
 
 .fd-sider {
   height: 100%;
-  width: 224px;
+  width: var(--app-sider-w);
+  flex: none;
   background-color: rgba(255, 255, 255, 0.5);
   border-right: 1px solid var(--line);
 }
 
 .fd-main {
   height: 100%;
-  padding: 24px;
+  flex: 1;
+  min-width: 0;
+  padding: var(--page-pad);
   overflow: hidden;
-  width: calc(100% - 224px);
   background-color: var(--paper);
 }
 
@@ -406,5 +480,161 @@ getUnreadActivityList()
 .circleListBody {
   display: flex;
   justify-content: space-between;
+}
+
+@include compact {
+  .header-center {
+    text-align: left;
+  }
+}
+
+@include mobile {
+  .fd-header {
+    gap: 8px;
+  }
+
+  .brand-text {
+    display: none;
+  }
+
+  .brand-mark {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    font-size: 17px;
+  }
+
+  .header-search {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .header-search-text {
+    display: none;
+  }
+
+  .header-center {
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+  }
+
+  .circle-chip {
+    max-width: 100%;
+    padding: 4px 10px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .header-right {
+    gap: 10px;
+  }
+
+  .user-name,
+  .user-entry .el-icon--right {
+    display: none;
+  }
+
+  .bellBtn {
+    width: 30px;
+    height: 30px;
+  }
+
+  .circleListBody {
+    flex-direction: column;
+    gap: 10px;
+  }
+}
+
+@include touch {
+  .header-search:hover,
+  .bellBtn:hover,
+  .nav-toggle:hover {
+    border-color: var(--line);
+    color: var(--ink-3);
+  }
+}
+</style>
+
+<style lang="scss">
+.navDrawer .el-drawer__body {
+  padding: 0;
+  background-color: var(--paper);
+}
+
+.navDrawerInner {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+.navDrawerHead {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 20px 10px;
+}
+
+.navDrawerHead .brand-mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 900;
+  color: #fff8f0;
+  background: linear-gradient(135deg, var(--accent), var(--gold));
+}
+
+.navDrawerHead .brand-text b {
+  display: block;
+  font-family: var(--display);
+  font-size: 18px;
+  letter-spacing: 3px;
+  color: var(--ink);
+}
+
+.navDrawerHead .brand-text small {
+  font-size: 9px;
+  letter-spacing: 2.5px;
+  color: var(--ink-3);
+}
+
+.navDrawerInner .navMenu {
+  flex: 1 1 auto;
+  height: auto;
+  overflow-y: auto;
+}
+
+.navDrawerFoot {
+  flex: none;
+  display: flex;
+  gap: 10px;
+  padding: 12px 20px calc(16px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--line);
+}
+
+.navDrawerBtn {
+  flex: 1;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background-color: #fff;
+  color: var(--ink-2);
+  font-size: 13px;
+  cursor: pointer;
+
+  &.is-danger {
+    color: var(--el-color-danger);
+    border-color: rgba(192, 69, 58, 0.28);
+  }
 }
 </style>

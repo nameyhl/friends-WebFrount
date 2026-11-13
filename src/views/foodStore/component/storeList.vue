@@ -4,8 +4,17 @@ import { Search, Plus } from '@element-plus/icons-vue'
 import StoreCard from '@/views/foodStore/component/storeCard.vue'
 import storeApi from '@/api/store.js'
 import stores from '@/stores'
+import DesktopOnlyTip from '@/components/DesktopOnlyTip.vue'
+import { useDesktopOnly } from '@/composables/useDesktopOnly'
 
 const storeStore = stores.useStoreStore()
+
+const {
+  open: l3Open,
+  feature: l3Feature,
+  guard: guardL3,
+  proceed: l3Proceed,
+} = useDesktopOnly()
 
 const searchForm = ref({
   nameName: '',
@@ -20,7 +29,9 @@ const resetSearchForm = () => {
 }
 
 const clickAddBtn = () => {
-  storeStore.setStoreType('addStore')
+  guardL3('新增店铺', () => {
+    storeStore.setStoreType('addStore')
+  })
 }
 
 const clickVoteBtn = () => {
@@ -79,6 +90,8 @@ watch(
     <div class="list-content flex-1">
       <StoreCard :storeList="storeList" />
     </div>
+
+    <DesktopOnlyTip v-model="l3Open" :feature="l3Feature" @continue="l3Proceed" />
   </div>
 </template>
 <style scoped lang="scss">

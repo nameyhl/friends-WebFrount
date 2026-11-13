@@ -5,6 +5,9 @@ import { Close } from '@element-plus/icons-vue'
 import { circleMapApi } from '@/api/index.js'
 import stores from '@/stores/index.js'
 import { formatDate, fromNow } from '@/utils/dayjs.js'
+import { useBreakpoint } from '@/composables/useBreakpoint'
+
+const { isMobile } = useBreakpoint()
 
 const props = defineProps({
   modelValue: {
@@ -170,7 +173,8 @@ watch(
 <template>
   <el-drawer
     :model-value="modelValue"
-    size="420px"
+    :direction="isMobile ? 'btt' : 'rtl'"
+    :size="isMobile ? '82%' : '420px'"
     :with-header="false"
     class="pointDrawer"
     @update:model-value="emit('update:modelValue', $event)"
