@@ -1,7 +1,10 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { Delete } from '@element-plus/icons-vue'
 import UploadImgForm from '@/components/fsImg/uploadImgForm.vue'
 import ImgPreview from '@/components/fsImg/imgPreview.vue'
+import fileApi from '@/api/file'
 
 const props = defineProps({
   imgItem: {
@@ -32,6 +35,32 @@ const closePreview = () => {
   showPreview.value = false
 }
 
+const deletingId = ref('')
+
+// 删除照片：二次确认后调用接口，成功后刷新相册
+const handleDelete = async (item) => {
+  try {
+    await ElMessageBox.confirm('删除后不可恢复，确定要删除这张照片吗？', '删除照片', {
+      type: 'warning',
+      confirmButtonText: '删除',
+      cancelButtonText: '取消',
+    })
+  } catch {
+    return
+  }
+
+  deletingId.value = item.id
+  try {
+    await fileApi.deleteFile(item.id)
+    ElMessage.success('已删除')
+    await props.getFileList?.()
+  } catch (error) {
+    ElMessage.error(error?.message || '删除失败')
+  } finally {
+    deletingId.value = ''
+  }
+}
+
 // 深链定位：照片数据就绪后自动打开目标照片
 watch(
   () => [props.focusPhotoId, photos.value],
@@ -49,6 +78,15 @@ watch(
     <div v-for="item in photos" :key="item.id" class="photoTile" @click="handlePreview(item)">
       <img :src="item.path" alt />
       <span v-if="item.description" class="photoCaption">{{ item.description }}</span>
+      <button
+        class="delBtn"
+        type="button"
+        title="删除照片"
+        :disabled="deletingId === item.id"
+        @click.stop="handleDelete(item)"
+      >
+        <el-icon><Delete /></el-icon>
+      </button>
     </div>
     <div class="uploadTile">
       <UploadImgForm :circleMapId="imgItem.id" :getFileList="getFileList" />
@@ -107,6 +145,39 @@ watch(
   white-space: nowrap;
 }
 
+.delBtn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  font-size: 14px;
+  color: #fff;
+  background-color: rgba(0, 0, 0, 0.45);
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  opacity: 0;
+  transition: 0.18s;
+
+  &:hover {
+    background-color: #c0392b;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+}
+
+.photoTile:hover .delBtn {
+  opacity: 1;
+}
+
 .uploadTile {
   aspect-ratio: 4/3;
 
@@ -144,6 +215,13 @@ watch(
     bottom: 5px;
     max-width: calc(100% - 12px);
     font-size: 10px;
+  }
+
+  /* 移动端没有 hover，删除按钮常显 */
+  .delBtn {
+    width: 26px;
+    height: 26px;
+    opacity: 1;
   }
 }
 </style>

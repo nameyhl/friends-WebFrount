@@ -5,6 +5,7 @@ import AiApi from '@/api/aiApi'
 import { ref, onMounted, nextTick } from 'vue'
 import dayjs from 'dayjs'
 import ActionCard from './components/ActionCard.vue'
+import ClarifyCard from './components/ClarifyCard.vue'
 
 // 配置 marked 支持代码高亮
 marked.setOptions({
@@ -77,14 +78,23 @@ const loadHistory = () => {
             new Date(action.expireAt).getTime() < Date.now()
           return expired ? { ...action, status: 'expired' } : action
         })
+        // 追问卡同样按有效期降级，避免刷新后还停在一张早已失效的问题上
+        const clarifies = (item.clarifies || []).map((clarify) => {
+          const expired =
+            clarify.status === 'pending' &&
+            clarify.expireAt &&
+            new Date(clarify.expireAt).getTime() < Date.now()
+          return expired ? { ...clarify, status: 'expired' } : clarify
+        })
         // 修复历史遗留的空回答，避免刷新后永久显示"正在思考…"
         const answerData =
-          !item.answerData && !actions.length
+          !item.answerData && !actions.length && !clarifies.length
             ? '助手没有返回内容，请重试。'
             : item.answerData
         return {
           ...item,
           actions,
+          clarifies,
           answerData,
           renderedAnswer: answerData ? renderMarkdown(answerData) : '',
         }
@@ -159,7 +169,81 @@ const formatHistoryForAI = () => {
   return formatted
 }
 
-// 调用ai接口
+// 已回答/跳过的追问卡不再展示：用户答完就收起，避免和活动确认卡抢占版面
+const pendingClarifies = (item) => (item.clarifies || []).filter((c) => c.status === 'pending')
+
+// 追问卡片实例，用于请求结束后解除按钮 loading
+const clarifyRefs = {}
+const setClarifyRef = (id) => (el) => {
+  if (el) clarifyRefs[id] = el
+  else delete clarifyRefs[id]
+}
+const releaseClarifyCards = () => {
+  Object.values(clarifyRefs).forEach((card) => card?.release?.())
+}
+
+/**
+ * 统一的流式执行器：首次提问与回答追问共用，chunk 一律追加到同一个 message
+ * 这样「提问 → 回答 → 继续输出」全程只有一条助手气泡
+ * @param {Function} invoke 接收 6 个回调并返回 Promise
+ * @param {*} msg 当前消息对象
+ * @param {*} options { onFail }
+ */
+const runStream = async (invoke, msg, options = {}) => {
+  await invoke(
+    // onChunk
+    (chunk) => {
+      msg.answerData += chunk
+      msg.renderedAnswer = renderMarkdown(msg.answerData)
+      if (!isUserScrolled.value) scrollToBottom()
+    },
+    // onDone
+    () => {
+      if (msg && !msg.answerData && !msg.actions?.length && !msg.clarifies?.length) {
+        msg.answerData = '助手没有返回内容，请重试。'
+        msg.renderedAnswer = renderMarkdown(msg.answerData)
+      }
+      sendLoading.value = false
+      releaseClarifyCards()
+      saveHistory()
+      if (!isUserScrolled.value) scrollToBottom()
+    },
+    // onError
+    (error, payload) => {
+      const text = `助手暂时不可用：${error || '请稍后重试'}`
+      if (msg) {
+        msg.answerData = msg.answerData ? `${msg.answerData}\n\n> ${text}` : text
+        msg.renderedAnswer = renderMarkdown(msg.answerData)
+      }
+      sendLoading.value = false
+      releaseClarifyCards()
+      saveHistory()
+      if (!isUserScrolled.value) scrollToBottom()
+      options.onFail?.(error, payload)
+      console.error('错误:', error)
+    },
+    // onAction
+    (action) => {
+      msg.actions.push({ ...action, status: 'pending' })
+      if (!isUserScrolled.value) scrollToBottom()
+    },
+    // onClarify
+    (clarify) => {
+      msg.sessionId = clarify.sessionId
+      msg.clarifies.push({ ...clarify, status: 'pending' })
+      nextTick(() => {
+        if (!isUserScrolled.value) scrollToBottom()
+      })
+    },
+    // onAwaiting：本轮挂起，等人回答，先关掉输入框 loading
+    () => {
+      sendLoading.value = false
+      saveHistory()
+    },
+  )
+}
+
+// 调用ai接口（首次提问）
 const callAi = async () => {
   if (!sendValue.value.trim()) return
   sendLoading.value = true
@@ -173,6 +257,8 @@ const callAi = async () => {
     answerData: '',
     renderedAnswer: '',
     actions: [],
+    clarifies: [],
+    sessionId: null,
     timestamp: Date.now(),
   }
   history.value.push(newMessage)
@@ -185,51 +271,70 @@ const callAi = async () => {
     scrollToBottom()
   }
 
-  await AiApi.callAiStream(
-    { userMessage: input, history: formattedHistory },
-    (chunk) => {
-      const msg = history.value[history.value.length - 1]
+  await runStream(
+    (...args) =>
+      AiApi.callAiStream(
+        { userMessage: input, history: formattedHistory },
+        ...args,
+      ),
+    newMessage,
+  )
+}
 
-      msg.answerData += chunk
-      msg.renderedAnswer = renderMarkdown(msg.answerData)
-      // 用户未滚动时自动滚到底部
-      if (!isUserScrolled.value) {
-        scrollToBottom()
-      }
+/**
+ * 回答追问：不新增消息，继续输出到同一条气泡
+ */
+const onClarifySubmit = async (msg, clarify, { answers }) => {
+  const snapshot = { ...answers }
+  clarify.status = 'answered'
+  clarify.answers = snapshot
+  saveHistory()
+
+  sendLoading.value = true
+  await runStream(
+    (...args) =>
+      AiApi.resumeStream(
+        { sessionId: msg.sessionId, clarifyId: clarify.clarifyId, answers: snapshot },
+        ...args,
+      ),
+    msg,
+    {
+      onFail: (error, payload) => {
+        // 会话/问题失效：卡片回落为失效态，避免用户反复点一个不可能成功的提交
+        const code = payload?.code || 0
+        const expired =
+          code === 40400 ||
+          code === 40000 ||
+          String(error || '').includes('过期') ||
+          String(error || '').includes('已提交')
+        clarify.status = expired ? 'expired' : 'pending'
+        if (!expired) clarify.answers = null
+        saveHistory()
+      },
     },
-    () => {
-      const msg = history.value[history.value.length - 1]
-      // 兜底：流正常结束但没有任何内容或操作，避免气泡一直停在"正在思考…"
-      if (msg && !msg.answerData && !msg.actions?.length) {
-        msg.answerData = '助手没有返回内容，请重试。'
-        msg.renderedAnswer = renderMarkdown(msg.answerData)
-      }
-      sendLoading.value = false
-      saveHistory()
-      if (!isUserScrolled.value) {
-        scrollToBottom()
-      }
-    },
-    (error) => {
-      const msg = history.value[history.value.length - 1]
-      const text = `助手暂时不可用：${error || '请稍后重试'}`
-      if (msg) {
-        msg.answerData = msg.answerData ? `${msg.answerData}\n\n> ${text}` : text
-        msg.renderedAnswer = renderMarkdown(msg.answerData)
-      }
-      sendLoading.value = false
-      saveHistory()
-      if (!isUserScrolled.value) {
-        scrollToBottom()
-      }
-      console.error('错误:', error)
-    },
-    (action) => {
-      const msg = history.value[history.value.length - 1]
-      msg.actions.push({ ...action, status: 'pending' })
-      if (!isUserScrolled.value) {
-        scrollToBottom()
-      }
+  )
+}
+
+/**
+ * 跳过追问
+ */
+const onClarifySkip = async (msg, clarify) => {
+  clarify.status = 'skipped'
+  saveHistory()
+
+  sendLoading.value = true
+  await runStream(
+    (...args) =>
+      AiApi.skipClarify(clarify.clarifyId, msg.sessionId, ...args),
+    msg,
+    {
+      onFail: (error, payload) => {
+        const code = payload?.code || 0
+        const expired =
+          code === 40400 || String(error || '').includes('过期')
+        clarify.status = expired ? 'expired' : 'pending'
+        saveHistory()
+      },
     },
   )
 }
@@ -333,9 +438,22 @@ onMounted(() => {
                   v-html="
                     item.renderedAnswer ||
                     item.answerData ||
-                    (item.actions?.length ? '已为你准备好操作，请在下方确认。' : '正在思考…')
+                    (item.actions?.length
+                      ? '已为你准备好操作，请在下方确认。'
+                      : item.clarifies?.length
+                        ? '有个信息想和你确认一下。'
+                        : '正在思考…')
                   "
                 ></div>
+                <ClarifyCard
+                  v-for="clarify in pendingClarifies(item)"
+                  :key="clarify.clarifyId"
+                  :ref="setClarifyRef(clarify.clarifyId)"
+                  :clarify="clarify"
+                  :disabled="sendLoading"
+                  @submit="onClarifySubmit(item, clarify, $event)"
+                  @skip="onClarifySkip(item, clarify)"
+                />
                 <ActionCard
                   v-for="action in item.actions"
                   :key="action.actionId"

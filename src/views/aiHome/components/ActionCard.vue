@@ -1,9 +1,11 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import circleMapApi from '@/api/circleMap'
 import storeApi from '@/api/store'
 import activityApi from '@/api/activity'
 import AiApi from '@/api/aiApi'
+import bindApi from '@/api/bindApi'
+import stores from '@/stores/index.js'
 
 const props = defineProps({
   action: {
@@ -13,6 +15,8 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['resolved'])
+
+const userStore = stores.useUserStore()
 
 const ACTION_META = {
   create_map_point: { icon: '📍', label: '新建地点' },
@@ -28,6 +32,50 @@ const payload = computed(() => props.action.payload || {})
 const status = ref(props.action.status || 'pending')
 const loading = ref(false)
 const errorText = ref('')
+
+// ===== 活动邀请人（可选，圈内成员多选，默认带上发起人自己） =====
+const memberOptions = ref([])
+const membersLoading = ref(false)
+const invitees = ref([])
+
+const isActivityCard = computed(() => props.action.actionType === 'create_activity')
+
+const loadMembers = async () => {
+  if (!isActivityCard.value || membersLoading.value) return
+  membersLoading.value = true
+  try {
+    const res = await bindApi.getCircleUserList()
+    const list = res?.code === 200 ? res.data || [] : []
+    memberOptions.value = list.map((item) => ({
+      value: String(item.userId || item.id),
+      label: item.nickname || item.username || item.userId,
+    }))
+  } catch (error) {
+    console.warn('加载圈子成员失败，邀请人下拉不可用:', error?.message)
+  } finally {
+    membersLoading.value = false
+  }
+}
+
+const initInvitees = () => {
+  const selfId = userStore.user?.id ? String(userStore.user.id) : ''
+  const fromPayload = (payload.value.inviteeIds || []).map(String)
+  const merged = new Set(fromPayload)
+  if (selfId) merged.add(selfId)
+  invitees.value = Array.from(merged)
+}
+
+const inviteeNames = computed(() =>
+  invitees.value
+    .map((id) => memberOptions.value.find((item) => item.value === id)?.label || id)
+    .join('、'),
+)
+
+onMounted(() => {
+  if (!isActivityCard.value) return
+  initInvitees()
+  if (status.value === 'pending') loadMembers()
+})
 
 const statusText = computed(() => {
   if (status.value === 'confirmed') return '已创建'
@@ -60,7 +108,10 @@ const detailRows = computed(() => {
         ['时间', `${p.startTime} ~ ${p.endTime}`],
         ['地点', p.location],
         ['类型', p.type],
-        ...(p.inviteeIds?.length ? [['邀请', `${p.inviteeIds.length} 位成员`]] : []),
+        // 待确认时邀请人用下拉编辑，确认后再显示为文字
+        ...(status.value !== 'pending' && invitees.value.length
+          ? [['邀请人', inviteeNames.value]]
+          : []),
       ]
     case 'create_food_vote':
       return [
@@ -90,7 +141,9 @@ const handlers = {
       apiConfig(),
     ),
   save_store: () => storeApi.addCollect({}, apiConfig()),
-  create_activity: () => activityApi.createActivity({}, apiConfig()),
+  // 活动：把用户在确认卡片上选的邀请人一起提交（不选则只有发起人自己）
+  create_activity: (p, selected) =>
+    activityApi.createActivity({ invitees: selected || [] }, apiConfig()),
   create_food_vote: () => storeApi.createVote({}, apiConfig()),
 }
 
@@ -110,7 +163,7 @@ const confirm = async () => {
   loading.value = true
   errorText.value = ''
   try {
-    await handler(payload.value)
+    await handler(payload.value, invitees.value)
     resolve('confirmed')
   } catch (error) {
     errorText.value = error?.message || '操作失败，请重试'
@@ -149,6 +202,29 @@ const cancel = async () => {
       <div v-for="[label, value] in detailRows" :key="label" class="actionRow">
         <span class="rowLabel">{{ label }}</span>
         <span class="rowValue">{{ value || '—' }}</span>
+      </div>
+
+      <!-- 邀请人：可选，圈内成员多选；默认已包含发起人自己 -->
+      <div v-if="status === 'pending' && isActivityCard" class="actionRow">
+        <span class="rowLabel">邀请人</span>
+        <el-select
+          v-model="invitees"
+          class="inviteeSelect"
+          multiple
+          collapse-tags
+          collapse-tags-tooltip
+          filterable
+          clearable
+          :loading="membersLoading"
+          placeholder="可不选，默认只有你自己"
+        >
+          <el-option
+            v-for="member in memberOptions"
+            :key="member.value"
+            :label="member.label"
+            :value="member.value"
+          />
+        </el-select>
       </div>
     </div>
     <div v-if="errorText" class="actionError">{{ errorText }}</div>
@@ -223,6 +299,11 @@ const cancel = async () => {
   min-width: 0;
   color: var(--ink);
   word-break: break-word;
+}
+
+.inviteeSelect {
+  flex: 1;
+  min-width: 0;
 }
 
 .actionError {

@@ -44,6 +44,31 @@ class ActivityApi {
     })
   }
 
+  // 报名参加活动
+  join(activityId) {
+    return request({
+      url: `${CLASS_NAME}/${activityId}/join`,
+      method: 'POST',
+    })
+  }
+
+  // 取消活动（发起人/管理员），同时发圈子公告
+  cancelActivity(activityId, data = {}) {
+    return request({
+      url: `${CLASS_NAME}/${activityId}/cancel`,
+      method: 'POST',
+      data,
+    })
+  }
+
+  // 删除活动（发起人/管理员）
+  removeActivity(activityId) {
+    return request({
+      url: `${CLASS_NAME}/${activityId}`,
+      method: 'DELETE',
+    })
+  }
+
   // 活动详情（A19）
   getActivityDetail(activityId) {
     return request({

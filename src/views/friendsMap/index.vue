@@ -9,6 +9,18 @@ import PhotoDrawer from './components/PhotoDrawer.vue'
 import PointDetailDrawer from './components/PointDetailDrawer.vue'
 import FootprintReportDialog from './components/FootprintReportDialog.vue'
 import { useBreakpoint } from '@/composables/useBreakpoint'
+import { homeRoutes } from '@/router/index.js'
+import {
+  Bell,
+  Calendar,
+  ChatDotRound,
+  Clock,
+  Location,
+  MagicStick,
+  Picture,
+  Shop,
+  UserFilled,
+} from '@element-plus/icons-vue'
 
 const AMAP_JS_KEY = import.meta.env.VITE_AMAP_JS_KEY
 
@@ -535,6 +547,37 @@ const toTimeRecall = () => {
   router.push({ name: 'timeRecall' })
 }
 
+// PC 底部导航：与侧边栏同源的全部目录（排除当前页），移动端沿用原来的精简按钮
+const ICON_MAP = {
+  Bell,
+  Calendar,
+  ChatDotRound,
+  Clock,
+  Location,
+  MagicStick,
+  Picture,
+  Shop,
+  UserFilled,
+}
+
+const navDirs = computed(() => {
+  const list = homeRoutes
+    .filter((item) => item.showMenu && item.name !== 'friendsMap')
+    .map((item) => ({
+      name: item.name,
+      label: item.pathName,
+      path: item.path,
+      icon: ICON_MAP[item.icon] || Location,
+    }))
+  // 老友圈不在路由表时补上（与 SiderMenu 的兜底一致）
+  if (!list.some((item) => item.name === 'circle')) {
+    list.push({ name: 'circle', label: '老友圈', path: '/circle', icon: UserFilled })
+  }
+  return list
+})
+
+const goDir = (path) => router.push(path)
+
 const isUnlock = ref(false)
 const unlockForm = ref({
   address: '',
@@ -809,11 +852,28 @@ onBeforeUnmount(() => {
 
     <div v-if="isUnlock" class="unlock-hint">点击地图任意位置，标记一段共同足迹</div>
 
-    <div class="float-bar">
+    <div class="float-bar" :class="{ 'with-dirs': !isMobile }">
       <template v-if="!isUnlock">
         <button class="fbtn hot" @click="unlockMap">解锁新足迹</button>
-        <button class="fbtn" @click="toImgStore">相册</button>
-        <button class="fbtn" @click="toTimeRecall">回忆</button>
+
+        <!-- PC：底部导航补齐所有目录（移动端由 BottomTabBar 承担，这里保持原样） -->
+        <template v-if="!isMobile">
+          <button
+            v-for="dir in navDirs"
+            :key="dir.name"
+            class="fbtn navBtn"
+            type="button"
+            @click="goDir(dir.path)"
+          >
+            <el-icon class="navIcon"><component :is="dir.icon" /></el-icon>
+            <span>{{ dir.label }}</span>
+          </button>
+        </template>
+        <template v-else>
+          <button class="fbtn" @click="toImgStore">相册</button>
+          <button class="fbtn" @click="toTimeRecall">回忆</button>
+        </template>
+
         <button class="fbtn" @click="reportOpen = true">足迹报告</button>
       </template>
       <button v-else class="fbtn hot" @click="overUnlock">完成标记</button>
@@ -1006,12 +1066,32 @@ onBeforeUnmount(() => {
   display: flex;
   gap: 6px;
   padding: 8px;
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid var(--line);
   border-radius: 999px;
-  box-shadow: var(--paper-shadow);
-  backdrop-filter: blur(10px);
   transform: translateX(-50%);
+
+  /* 毛玻璃：半透明底 + 强模糊 + 提饱和，透出下方地图而不糊成一团白 */
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(255, 255, 255, 0.52) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  box-shadow:
+    0 12px 32px rgba(43, 38, 34, 0.18),
+    0 2px 6px rgba(43, 38, 34, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.3);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+}
+
+/* 不支持 backdrop-filter 的浏览器退化为不透明底，保证可读性 */
+@supports not (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+  .float-bar {
+    background: rgba(255, 255, 255, 0.96);
+  }
 }
 
 .fbtn {
@@ -1040,6 +1120,32 @@ onBeforeUnmount(() => {
       color: #fff;
       background: var(--accent-deep);
     }
+  }
+
+  // PC 底部导航项：图标 + 文字，比主按钮更紧凑
+  &.navBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 9px 12px;
+    font-size: 13px;
+
+    .navIcon {
+      font-size: 15px;
+    }
+  }
+}
+
+// PC 上目录较多：限制在一屏内，超出横向滚动，不换行撑破地图
+.float-bar.with-dirs {
+  max-width: calc(100vw - 48px);
+  overflow-x: auto;
+  overflow-y: hidden;
+  flex-wrap: nowrap;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
   }
 }
 

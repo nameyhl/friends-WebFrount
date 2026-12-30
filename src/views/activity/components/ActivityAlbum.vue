@@ -6,6 +6,8 @@ import { activityApi } from '@/api/index.js'
 import ThumbImage from '@/components/common/ThumbImage.vue'
 import ImgPreview from '@/components/fsImg/imgPreview.vue'
 import { compressToTwo, isSupportedImage } from '@/utils/image.js'
+import { formatDate } from '@/utils/dayjs'
+import { getPhotoShotTime } from '@/utils/photoTime'
 
 const props = defineProps({
   activityId: {
@@ -23,6 +25,8 @@ const emit = defineEmits(['changed', 'update:total'])
 const PAGE_SIZE = 20
 const MAX_CONCURRENT = 2
 const MAX_BYTES = 10 * 1024 * 1024
+// 压缩失败时直接传原图的上限（后端单张限制 5MB，留余量）
+const RAW_FALLBACK_BYTES = 4 * 1024 * 1024
 
 const photos = ref([])
 const total = ref(0)
@@ -164,8 +168,11 @@ const runTask = async (task) => {
   task.error = ''
   task.progress = 0
 
+  // 压缩后的 Blob 会丢失 EXIF，必须在压缩前读取原图的拍摄时间
+  const shotTime = await getPhotoShotTime(task.file)
   const payload = await compressToTwo(task.file)
   const formData = new FormData()
+  formData.append('createdAt', formatDate(shotTime))
   const baseName = task.file.name.replace(/\.[^.]+$/, '')
   if (payload) {
     formData.append('file', payload.main.blob, `${baseName}.jpg`)
@@ -174,9 +181,9 @@ const runTask = async (task) => {
     formData.append('height', payload.main.height)
   } else {
     // 压缩失败兜底：原图未超限则直接上传（无缩略图，前端回退原图渲染）
-    if (task.file.size > MAX_BYTES) {
+    if (task.file.size > RAW_FALLBACK_BYTES) {
       task.status = 'failed'
-      task.error = '压缩失败且原图超过 10MB'
+      task.error = '压缩失败，且原图超过 4MB，请换一张'
       return
     }
     formData.append('file', task.file, task.file.name)

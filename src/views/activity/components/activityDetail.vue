@@ -49,6 +49,8 @@ const isActivityEnded = computed(() => {
 })
 
 const activityStatus = computed(() => {
+  // 取消优先于时间状态：已取消的活动不再显示进行中/已结束
+  if (props.activity.status === 'cancelled') return { text: '已取消', type: 'danger' }
   if (isActivityEnded.value) return { text: '已结束', type: 'info' }
   if (isActivityStarted.value) return { text: '进行中', type: 'warning' }
   return { text: '未开始', type: 'success' }

@@ -50,6 +50,14 @@ class FileApi {
       params,
     })
   }
+
+  // 删除图片（仅上传者本人或超级管理员）
+  deleteFile(id) {
+    return request({
+      url: `${CLASS_NAME}/${id}`,
+      method: 'delete',
+    })
+  }
 }
 
 export default new FileApi()

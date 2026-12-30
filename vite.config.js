@@ -17,9 +17,16 @@ export default defineConfig({
         secure: false,
       },
       '/file': {
-        target: 'http://localhost:2912',
+        // 后端已同源托管 UPLOAD_DIR，/file/xxx 由后端直接返回图片
+        target: 'http://localhost:3001',
         changeOrigin: true,
         secure: false,
+      },
+      // WebSocket 走同源代理：手机端只需访问 5175，不必直连后端 3001
+      '/ws': {
+        target: 'ws://localhost:3001',
+        ws: true,
+        changeOrigin: true,
       },
     },
   },

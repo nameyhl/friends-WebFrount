@@ -21,11 +21,31 @@ class ChatClient {
     }
   }
 
+  /**
+   * 构造连接地址
+   * 默认与页面同源、走 /ws 前缀（vite / nginx 反代到后端 3001），
+   * 这样手机通过局域网 IP 打开页面时也能连上，不会指向手机自己的 localhost。
+   * 需要直连后端时可用 VITE_WS_URL 覆盖，例如 ws://192.168.1.5:3001
+   */
+  buildUrl() {
+    const token = encodeURIComponent(this.token || '')
+    const override = import.meta.env?.VITE_WS_URL
+    if (override) {
+      return `${String(override).replace(/\/+$/, '')}/${this.circleId}?token=${token}`
+    }
+    // 非浏览器环境（测试/SSR）下退化为直连后端，避免取不到 location 报错
+    const location = typeof window !== 'undefined' ? window.location : null
+    const protocol = location?.protocol || 'http:'
+    const host = location?.host || 'localhost:3001'
+    const wsProtocol = protocol === 'https:' ? 'wss:' : 'ws:'
+    return `${wsProtocol}//${host}/ws/${this.circleId}?token=${token}`
+  }
+
   connect() {
-    console.log('连接websocket服务器' + this.circleId, this.token)
+    console.log('连接websocket服务器' + this.circleId)
 
     return new Promise((resolve, reject) => {
-      const url = `ws://localhost:3001/${this.circleId}?token=${this.token}`
+      const url = this.buildUrl()
       this.ws = new WebSocket(url)
 
       this.ws.onopen = () => {

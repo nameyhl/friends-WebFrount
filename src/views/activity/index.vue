@@ -1,17 +1,19 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { ref, watch, computed } from 'vue'
 import { ArrowLeft, Search } from '@element-plus/icons-vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { useRoute } from 'vue-router'
 import addForm from './components/addForm.vue'
 import ActivityCard from './components/activityCard.vue'
 import ActivityDetail from './components/activityDetail.vue'
 import DesktopOnlyTip from '@/components/DesktopOnlyTip.vue'
 import { useDesktopOnly } from '@/composables/useDesktopOnly'
+import stores from '@/stores/index.js'
 
 import { activityApi } from '@/api/index.js'
 
 const route = useRoute()
+const userStore = stores.useUserStore()
 
 const {
   open: l3Open,
@@ -160,6 +162,82 @@ const handleArrive = (id) => {
     getActivityList()
   })
 }
+
+// ===== 报名 / 取消 / 删除 =====
+const meId = computed(() => String(userStore.user?.id || ''))
+const isCreator = computed(
+  () => String(activityDetail.value.creator || '') === meId.value,
+)
+const isParticipant = computed(() =>
+  (activityDetail.value.invitees || []).some(
+    (item) => String(item.userId || item.id) === meId.value,
+  ),
+)
+const isCancelled = computed(() => activityDetail.value.status === 'cancelled')
+
+const refreshDetail = async () => {
+  if (!activityDetail.value?.id) return
+  try {
+    const res = await activityApi.getActivityDetail(activityDetail.value.id)
+    if (res?.code === 200 && res.data) {
+      activityDetail.value = { ...activityDetail.value, ...res.data }
+    }
+  } catch (error) {
+    console.error('刷新活动详情失败:', error)
+  }
+  getActivityList()
+}
+
+const handleJoin = async () => {
+  try {
+    await activityApi.join(activityDetail.value.id)
+    ElMessage.success('已报名参加')
+    await refreshDetail()
+  } catch (error) {
+    ElMessage.error(error?.message || '报名失败')
+  }
+}
+
+const handleCancelActivity = async () => {
+  try {
+    const { value } = await ElMessageBox.prompt(
+      '取消后会通知圈子所有人，可填写取消原因（选填）',
+      '取消活动',
+      {
+        confirmButtonText: '确认取消',
+        cancelButtonText: '再想想',
+        inputPlaceholder: '例如：临时有事，改期',
+        inputValidator: (val) => (val || '').length <= 100 || '原因最多 100 字',
+      },
+    )
+    await activityApi.cancelActivity(activityDetail.value.id, { reason: value || '' })
+    ElMessage.success('活动已取消，并已在圈子发布公告')
+    await refreshDetail()
+  } catch (error) {
+    // 用户点「再想想」时 ElMessageBox 会 reject('cancel')
+    if (error !== 'cancel' && error !== 'close') {
+      ElMessage.error(error?.message || '取消失败')
+    }
+  }
+}
+
+const handleDeleteActivity = async () => {
+  try {
+    await ElMessageBox.confirm(
+      '删除后活动将从列表和地图中移除，且不可恢复，确定删除吗？',
+      '删除活动',
+      { confirmButtonText: '删除', cancelButtonText: '取消', type: 'warning' },
+    )
+    await activityApi.removeActivity(activityDetail.value.id)
+    ElMessage.success('活动已删除')
+    handleReturn()
+    getActivityList()
+  } catch (error) {
+    if (error !== 'cancel' && error !== 'close') {
+      ElMessage.error(error?.message || '删除失败')
+    }
+  }
+}
 </script>
 <template>
   <div v-if="viewType === 'list'" class="activityView flex-column">
@@ -220,6 +298,26 @@ const handleArrive = (id) => {
         <el-icon><ArrowLeft /></el-icon>返回
       </button>
       <div class="detailTitle">{{ activityDetail.name }}</div>
+      <div class="detailActions">
+        <el-button
+          v-if="!isParticipant && !isCancelled"
+          type="primary"
+          @click="handleJoin"
+        >
+          报名参加
+        </el-button>
+        <el-button
+          v-if="isCreator && !isCancelled"
+          type="warning"
+          plain
+          @click="handleCancelActivity"
+        >
+          取消活动
+        </el-button>
+        <el-button v-if="isCreator" type="danger" plain @click="handleDeleteActivity">
+          删除活动
+        </el-button>
+      </div>
     </div>
     <div class="detailScroll flex-1">
       <ActivityDetail :activity="activityDetail"></ActivityDetail>
@@ -341,6 +439,14 @@ const handleArrive = (id) => {
   font-weight: 900;
   letter-spacing: 1px;
   color: var(--ink);
+}
+
+.detailActions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .detailScroll {

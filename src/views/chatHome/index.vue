@@ -133,9 +133,16 @@ const initWs = () => {
     })
   }
 
-  wsUtil.connect().then(() => {
-    wsUtil.sendTyping(true)
-  })
+  wsUtil
+    .connect()
+    .then(() => {
+      wsUtil.sendTyping(true)
+    })
+    .catch((error) => {
+      // 移动端最常见的失败原因：访问的不是同一主机/端口，或后端未启动
+      console.error('实时消息连接失败:', error)
+      ElMessage.warning('实时消息连接失败，请检查网络后刷新页面')
+    })
 }
 
 // ============ 数据库初始化 ============

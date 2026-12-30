@@ -2,9 +2,11 @@
 import { Plus, UploadFilled, Delete } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import stores from '@/stores'
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import fileApi from '@/api/file'
 import { formatDate } from '@/utils/dayjs'
+import { getPhotoShotTime } from '@/utils/photoTime'
+import { compressImage } from '@/utils/imageCompress'
 const userStore = stores.useUserStore()
 const uploadOpen = ref(false)
 
@@ -22,10 +24,32 @@ const props = defineProps({
 const { circleMapId, getFileList } = props
 const form = ref({
   description: '',
-  createdAt: '',
 })
 
 const formRef = ref(null)
+const fileList = ref([])
+const shotTimes = ref({})
+const urlCache = new Map()
+
+// 选中文件后自动读取每张图片的拍摄时间（EXIF 优先，其次文件修改时间）
+watch(
+  fileList,
+  (list) => {
+    list.forEach((item) => {
+      if (!item.raw || shotTimes.value[item.uid]) return
+      getPhotoShotTime(item.raw).then((time) => {
+        shotTimes.value[item.uid] = time
+      })
+    })
+  },
+  { deep: true, immediate: true },
+)
+
+const shotTimeText = (file) => {
+  const time = shotTimes.value[file.uid]
+  return time ? formatDate(time, 'MM-DD HH:mm') : '读取中…'
+}
+
 const submitForm = async () => {
   if (fileList.value.length === 0) {
     ElMessage.error('请上传图片')
@@ -37,38 +61,34 @@ const submitForm = async () => {
     return
   }
 
-  let formdata = new FormData()
-  for (const key in form.value) {
-    if (key == 'createdAt') {
-      if (!form.value[key]) {
-        form.value[key] = formatDate(new Date())
-      }
-      formdata.append(key, formatDate(form.value[key]))
-    } else {
-      formdata.append(key, form.value[key])
-    }
-  }
+  const formdata = new FormData()
+  formdata.append('description', form.value.description || '')
   formdata.append('circleMapId', circleMapId)
   formdata.append('uploader', userStore.user.id)
-  fileList.value.forEach((item) => {
-    formdata.append('file', item.raw)
-  })
+
+  // 每张图片单独记录拍摄时间，顺序与 file 字段保持一致
+  const fileTimes = []
+  for (const item of fileList.value) {
+    const time = shotTimes.value[item.uid] || (await getPhotoShotTime(item.raw))
+    fileTimes.push(formatDate(time))
+    // 上传前压缩：图片要存进数据库，原图体积过大既慢也可能超限
+    formdata.append('file', await compressImage(item.raw))
+  }
+  formdata.append('fileTimes', JSON.stringify(fileTimes))
+
   fileApi
     .uploadImg(formdata)
     .then(() => {
       ElMessage.success('上传成功')
       uploadOpen.value = false
       getFileList()
-      fileList.value = []
+      resetFiles()
       formRef.value.resetFields()
     })
     .catch(() => {
       ElMessage.error('上传失败')
     })
 }
-
-const fileList = ref([])
-const urlCache = new Map()
 
 const getObjectURL = (raw) => {
   if (!raw) return ''
@@ -78,27 +98,26 @@ const getObjectURL = (raw) => {
   return url
 }
 
-const handleRemoveFile = (file) => {
-  const idx = fileList.value.findIndex((f) => f.uid === file.uid)
-  if (idx > -1) {
-    const raw = fileList.value[idx].raw
-    if (raw && urlCache.has(raw)) {
-      URL.revokeObjectURL(urlCache.get(raw))
-      urlCache.delete(raw)
-    }
-    fileList.value.splice(idx, 1)
+const releasePreview = (raw) => {
+  if (raw && urlCache.has(raw)) {
+    URL.revokeObjectURL(urlCache.get(raw))
+    urlCache.delete(raw)
   }
 }
 
-const handleRemove = (file, fileList) => {
-  console.log(file, fileList)
+const resetFiles = () => {
+  fileList.value.forEach((item) => releasePreview(item.raw))
+  fileList.value = []
+  shotTimes.value = {}
 }
-const beforeUpload = (file) => {
-  console.log(file)
-  return true
-}
-const handleSuccess = (res, file) => {
-  console.log(res, file)
+
+const handleRemoveFile = (file) => {
+  const idx = fileList.value.findIndex((f) => f.uid === file.uid)
+  if (idx > -1) {
+    releasePreview(fileList.value[idx].raw)
+    delete shotTimes.value[file.uid]
+    fileList.value.splice(idx, 1)
+  }
 }
 </script>
 <template>
@@ -113,18 +132,17 @@ const handleSuccess = (res, file) => {
         <el-upload
           v-model:file-list="fileList"
           list-type="picture"
-          :on-remove="handleRemove"
           :auto-upload="false"
-          :before-upload="beforeUpload"
           :accept="'.jpg,.jpeg,.png'"
-          :on-success="handleSuccess"
           multiple
           drag
         >
           <el-icon class="el-icon--upload"><UploadFilled /></el-icon>
           <div class="el-upload__text">将图片拖到此处，或<em>点击上传</em></div>
           <template #tip>
-            <div class="el-upload__tip">支持多选，仅支持 jpg/jpeg/png 格式</div>
+            <div class="el-upload__tip">
+              支持多选，仅支持 jpg/jpeg/png 格式；拍摄时间自动读取图片信息
+            </div>
           </template>
           <template #file="{ file }">
             <div class="custom-img-item">
@@ -133,6 +151,7 @@ const handleSuccess = (res, file) => {
                 :src="file.url || getObjectURL(file.raw)"
                 :alt="file.name"
               />
+              <span class="custom-img-time">{{ shotTimeText(file) }}</span>
               <span class="custom-img-actions">
                 <el-icon @click.stop="handleRemoveFile(file)"><Delete /></el-icon>
               </span>
@@ -142,13 +161,6 @@ const handleSuccess = (res, file) => {
       </el-form-item>
       <el-form-item label="图片描述" prop="description">
         <el-input v-model="form.description" placeholder="请输入图片描述"></el-input>
-      </el-form-item>
-      <el-form-item label="拍摄时间" prop="createdAt">
-        <el-date-picker
-          v-model="form.createdAt"
-          type="datetime"
-          placeholder="Select date and time"
-        />
       </el-form-item>
     </el-form>
     <template #footer>
@@ -211,6 +223,20 @@ const handleSuccess = (res, file) => {
   height: 100%;
   object-fit: cover;
   display: block;
+}
+
+.custom-img-time {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 10px 4px 3px;
+  font-size: 10px;
+  line-height: 1.2;
+  color: #fff;
+  text-align: center;
+  background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.55));
+  pointer-events: none;
 }
 
 .custom-img-actions {

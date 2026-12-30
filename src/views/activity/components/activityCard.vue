@@ -26,11 +26,13 @@ const isEnded = computed(() => {
   return now >= new Date(props.activity.endTime)
 })
 const statusTone = computed(() => {
+  if (props.activity.status === 'cancelled') return 'cancelled'
   if (isEnded.value) return 'ended'
   if (isStarted.value) return 'active'
   return 'pending'
 })
 const statusText = computed(() => {
+  if (props.activity.status === 'cancelled') return '已取消'
   if (isEnded.value) return '已结束'
   if (isStarted.value) return '进行中'
   return '未开始'
@@ -205,6 +207,11 @@ const inviteeName = (item) => item.nickname || item.username || '友'
 .statusChip.ended {
   background-color: #f1ece4;
   color: var(--ink-3);
+}
+
+.statusChip.cancelled {
+  background-color: #fbe9e6;
+  color: #c2533f;
 }
 
 .actDetail {
